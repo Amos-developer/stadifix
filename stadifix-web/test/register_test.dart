@@ -38,7 +38,19 @@ void main() {
     );
   });
 
-  testWidgets('Registration validates then submits the API fields', (
+  test('Default registration works without a backend', () async {
+    const repository = AuthRepository();
+    const request = RegisterRequest(
+      fullName: 'Jane Doe',
+      email: 'jane@example.com',
+      password: 'a secure password',
+      role: UserRole.customer,
+    );
+
+    await expectLater(repository.register(request), completes);
+  });
+
+  testWidgets('Registration validates then submits the preview fields', (
     tester,
   ) async {
     final repository = FakeAuthRepository();
@@ -69,7 +81,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.submitted?.role, UserRole.customer);
     expect(
-      find.text('Your account is ready. Sign in to continue.'),
+      find.text('Registration preview complete. No account was created.'),
       findsOneWidget,
     );
   });

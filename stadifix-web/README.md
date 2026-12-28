@@ -2,19 +2,20 @@
 
 A new Flutter project.
 
-## Registration
+## Frontend-only development
 
-Configure the API server origin when running the app:
+Run the Flutter app without the Spring Boot backend:
 
 ```sh
-flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080
+flutter pub get
+flutter run -d chrome
 ```
 
-For an Android emulator, use `http://10.0.2.2:8080`; use your server's HTTPS origin for production. The client appends `/api/v1/auth/register`.
+No API server or `API_BASE_URL` is needed. Registration, login, discovery and bookings are local previews.
 
-Registration sends `fullName`, `email`, `password`, and `role` (`CUSTOMER` or `PROVIDER`). Passwords require 12–72 characters and at most 72 UTF-8 bytes. Phone numbers are not part of the API contract. Successful registration creates an account; it does not establish an authenticated session.
+Registration still validates the name, email, password and role. The registration repository completes locally without sending a request, storing credentials, creating an account or establishing a session. Successful registration opens a preview confirmation and offers navigation to Sign In.
 
-Cross-origin browser requests require CORS configuration on the API or a same-origin proxy. Social sign-up is disabled until supported by the backend. Published terms are not implemented yet; terms consent is currently a client-side form requirement only.
+The request model and repository boundary are preserved for future backend integration. Social sign-up and published terms are not implemented; terms consent is currently a client-side form requirement only.
 
 ## Homepage preview
 

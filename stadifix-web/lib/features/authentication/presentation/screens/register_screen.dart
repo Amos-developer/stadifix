@@ -77,7 +77,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error = 'Unable to create your account. Please try again.',
+          () => _error = 'Unable to complete the registration preview. Please try again.',
         );
       }
     } finally {
@@ -155,7 +155,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        'Join StadiFix to start booking services.',
+                        'Try the registration flow. No account will be created.',
                         style: TextStyle(
                           fontSize: 14,
                           color: Color(0xFF73798A),
@@ -170,7 +170,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         const SizedBox(height: 16),
                         const Text(
-                          'Your account is ready. Sign in to continue.',
+                          'Registration preview complete. No account was created.',
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 24),
@@ -353,7 +353,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     height: 22,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      semanticsLabel: 'Creating account',
+                                      semanticsLabel: 'Completing registration preview',
                                     ),
                                   )
                                 : const Text(
