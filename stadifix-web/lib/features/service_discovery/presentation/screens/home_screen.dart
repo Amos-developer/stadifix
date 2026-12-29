@@ -5,6 +5,7 @@ import '../../../booking/presentation/screens/my_bookings_screen.dart';
 import '../../../authentication/presentation/screens/login_screen.dart';
 import '../../data/demo_professionals.dart';
 import '../../domain/models/professional.dart';
+import '../widgets/home_header.dart';
 import 'provider_list_screen.dart';
 import 'provider_profile_screen.dart';
 import '../../../../shared/theme/app_theme.dart';
@@ -47,7 +48,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final _search = TextEditingController();
   final _favorites = <String>{};
-  String _city = 'Nairobi';
+  static const _cities = ['Nairobi', 'Mombasa', 'Kisumu'];
+  String _city = _cities.first;
   String? _category;
   int _tab = 0;
 
@@ -153,7 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Text(
           title,
           style: const TextStyle(
-            fontSize: 17,
+            fontSize: 18,
             fontWeight: FontWeight.w800,
             color: AppColors.navy,
           ),
@@ -270,60 +272,128 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _serviceBanner() => LayoutBuilder(
+    builder: (context, constraints) {
+      final largeText = MediaQuery.textScalerOf(context).scale(21) > 25;
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(21),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 180),
+          child: Stack(
+            alignment: Alignment.centerLeft,
+            children: [
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/home_professional.png',
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0.7, -0.65),
+                ),
+              ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        const Color(0xEB060C2D),
+                        largeText
+                            ? const Color(0xCC092C6C)
+                            : const Color(0x77092C6C),
+                        largeText
+                            ? const Color(0xA0060C2D)
+                            : const Color(0x00092C6C),
+                      ],
+                      stops: const [0, 0.57, 1],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * (largeText ? 0.84 : 0.62),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Professional\nHome Services',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 21,
+                          height: 1.15,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'At your doorstep',
+                        style: TextStyle(
+                          color: Color(0xFFDAE9FF),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      FilledButton.icon(
+                        onPressed: _showCategories,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: AppColors.royalBlue,
+                          minimumSize: const Size(0, 42),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+                        iconAlignment: IconAlignment.end,
+                        label: const Text(
+                          'Book Now',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+
   Widget _home() => ListView(
-    padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
+    padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
     children: [
-      Row(
-        children: [
-          const Icon(Icons.location_on_rounded, color: _blue, size: 22),
-          const SizedBox(width: 6),
-          DropdownButton<String>(
-            value: _city,
-            underline: const SizedBox.shrink(),
-            icon: const Icon(Icons.keyboard_arrow_down, size: 18),
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: AppColors.navy,
-            ),
-            items: ['Nairobi', 'Mombasa', 'Kisumu']
-                .map((city) => DropdownMenuItem(value: city, child: Text(city)))
-                .toList(),
-            onChanged: (city) => setState(() => _city = city!),
-          ),
-          const Spacer(),
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: () =>
-                _notice('Notifications', 'You have no notifications yet.'),
-            icon: const Icon(
-              Icons.notifications_none_rounded,
-              color: Color(0xFF27364B),
-            ),
-          ),
-          const SizedBox(width: 6),
-          IconButton(
-            tooltip: 'Profile',
-            onPressed: () => setState(() => _tab = 3),
-            icon: const CircleAvatar(
-              radius: 17,
-              backgroundColor: AppColors.softBlue,
-              child: Icon(Icons.person, color: _blue, size: 22),
-            ),
-          ),
-        ],
+      HomeHeader(
+        time: DateTime.now(),
+        city: _city,
+        cities: _cities,
+        onCityChanged: (city) => setState(() => _city = city),
+        onNotifications: () =>
+            _notice('Notifications', 'You have no notifications yet.'),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 18),
       TextField(
         controller: _search,
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
           hintText: 'Search for services...',
-          hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF939BAB)),
+          hintStyle: const TextStyle(fontSize: 14, color: AppColors.muted),
           prefixIcon: const Icon(
-            Icons.search,
-            size: 21,
-            color: Color(0xFF768297),
+            Icons.search_rounded,
+            size: 23,
+            color: AppColors.primary,
           ),
           suffixIcon: _search.text.isEmpty
               ? null
@@ -333,144 +403,90 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: const Icon(Icons.close, size: 18),
                 ),
           filled: true,
-          fillColor: const Color(0xFFF7F9FC),
-          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+          fillColor: AppColors.surface,
+          contentPadding: const EdgeInsets.symmetric(vertical: 16),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(15),
-            borderSide: const BorderSide(color: Color(0xFFE9EDF4)),
+            borderSide: const BorderSide(color: Color(0xFFE1E8F1)),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(15),
-            borderSide: const BorderSide(color: Color(0xFFE9EDF4)),
+            borderSide: const BorderSide(color: Color(0xFFE1E8F1)),
           ),
         ),
       ),
       const SizedBox(height: 18),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(17),
-        child: SizedBox(
-          height: 160,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.asset(
-                'assets/images/home_professional.png',
-                fit: BoxFit.cover,
-                alignment: Alignment.centerRight,
-              ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color(0x99214472), Color(0x00214472)],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(20),
+      _serviceBanner(),
+      const SizedBox(height: 12),
+      _sectionTitle('Categories', _showCategories),
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final labelSize = MediaQuery.textScalerOf(context).scale(12);
+          final columns = labelSize > 20
+              ? 2
+              : (constraints.maxWidth < 330 || labelSize > 15 ? 3 : 4);
+          return GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _categories.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              mainAxisExtent: 80 + labelSize * 2.2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 8,
+            ),
+            itemBuilder: (context, index) {
+              final category = _categories[index];
+              return InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () {
+                  if (category.name == 'More') {
+                    _showCategories();
+                  } else {
+                    _openProviders(category.name);
+                  }
+                },
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Professional\nHome Services',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 21,
-                        height: 1.1,
-                        fontWeight: FontWeight.w700,
+                    Container(
+                      height: 60,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: _category == category.name
+                            ? const Color(0xFFE5F1FF)
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: _category == category.name
+                              ? _blue
+                              : const Color(0xFFE5EAF2),
+                        ),
+                      ),
+                      child: Icon(
+                        category.icon,
+                        color: category.color,
+                        size: 31,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'At Your Doorstep',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const Spacer(),
-                    SizedBox(
-                      height: 32,
-                      child: FilledButton(
-                        onPressed: _showCategories,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.primary,
-                          padding: const EdgeInsets.symmetric(horizontal: 18),
-                        ),
-                        child: const Text(
-                          'Book Now',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                    const SizedBox(height: 7),
+                    Text(
+                      category.name,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.navy,
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      const SizedBox(height: 6),
-      _sectionTitle('Categories', _showCategories),
-      GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: _categories.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 4,
-          mainAxisExtent: 100,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 8,
-        ),
-        itemBuilder: (context, index) {
-          final category = _categories[index];
-          return InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () {
-              if (category.name == 'More') {
-                _showCategories();
-              } else {
-                _openProviders(category.name);
-              }
+              );
             },
-            child: Column(
-              children: [
-                Container(
-                  height: 58,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: _category == category.name
-                        ? const Color(0xFFE5F1FF)
-                        : Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: _category == category.name
-                          ? _blue
-                          : const Color(0xFFF0F3F8),
-                    ),
-                  ),
-                  child: Icon(category.icon, color: category.color, size: 31),
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  category.name,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF24324A),
-                  ),
-                ),
-              ],
-            ),
           );
         },
       ),
-      const SizedBox(height: 18),
+      const SizedBox(height: 10),
       _sectionTitle('Top Rated Professionals', () {
         setState(() {
           _category = null;
