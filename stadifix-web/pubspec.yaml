@@ -59,6 +59,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
+    - assets/images/app_icon.png
     - assets/images/splash_home.png
     - assets/images/onboarding_professional.png
     - assets/images/home_professional.png
