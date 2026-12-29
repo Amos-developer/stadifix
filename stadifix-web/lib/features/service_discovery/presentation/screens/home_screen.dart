@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../../../shared/localization/app_language.dart';
 
 import '../../../booking/presentation/screens/my_bookings_screen.dart';
+import '../../../booking/data/booking_history.dart';
+import '../../../profile/presentation/screens/profile_screen.dart';
 
 import '../../../authentication/presentation/screens/login_screen.dart';
 import '../../data/demo_professionals.dart';
@@ -565,45 +567,37 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _profilePage() => Scaffold(
-    backgroundColor: AppColors.canvas,
-    appBar: AppPageHeader(title: 'Profile', onBack: () => _selectTab(0)),
-    body: Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const CircleAvatar(
-              radius: 38,
-              backgroundColor: AppColors.softBlue,
-              child: Icon(Icons.person_outline_rounded, color: _blue, size: 39),
-            ),
-            const SizedBox(height: 18),
-            const LocalizedText(
-              'Welcome to StadiFix. Sign in to manage your account.',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: () => Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
-              ),
-              child: const LocalizedText('Sign In'),
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: () => _notice(
-                'Messages',
-                'Messages will be available when your account is connected.',
-              ),
-              icon: const Icon(Icons.chat_bubble_outline_rounded),
-              label: const LocalizedText('Messages'),
-            ),
-          ],
-        ),
-      ),
+  void _openProfileDestination(int index) {
+    _navigators[index].currentState?.popUntil((route) => route.isFirst);
+    _selectTab(index);
+  }
+
+  void _logout() {
+    // End the local dashboard session without leaving it on the back stack.
+    // The login screen still honors the user's remember-email preference.
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
+  }
+
+  Widget _profilePage() => ProfileScreen(
+    history: BookingHistory.instance,
+    savedCount: _favorites.length,
+    serviceLocation: _location.hasArea
+        ? _location.displayName
+        : 'Tap to select your region',
+    onBack: () => _selectTab(0),
+    onBookings: () => _openProfileDestination(2),
+    onSaved: () => _openProfileDestination(3),
+    onLocation: _showLocationOptions,
+    onNotifications: () =>
+        _notice('Notifications', 'You have no notifications yet.'),
+    onMessages: () => _notice(
+      'Messages',
+      'Messages will be available when your account is connected.',
     ),
+    onLogout: _logout,
   );
 
   Widget _tabContent(int index) => switch (index) {

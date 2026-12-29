@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stadifix_web/features/booking/data/booking_history.dart';
 import 'package:stadifix_web/features/service_discovery/presentation/screens/home_screen.dart';
 import 'package:stadifix_web/features/service_discovery/domain/models/service_location.dart';
 import 'package:stadifix_web/features/service_discovery/presentation/widgets/dashboard_navigation.dart';
@@ -66,6 +67,15 @@ void main() {
     await tester.ensureVisible(find.byTooltip('Save James Mwangi'));
     await tester.tap(find.byTooltip('Save James Mwangi'));
     await tester.pumpAndSettle();
+    await tester.tap(tab('profile'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('profile-saved-count')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(tab('saved'));
     await tester.pumpAndSettle();
     expect(find.text('Saved professionals'), findsOneWidget);
@@ -93,40 +103,98 @@ void main() {
     expect(find.text('Book Service'), findsOneWidget);
   });
 
-  testWidgets('Explore keeps search and Profile links to login', (
-    tester,
-  ) async {
-    phone(tester);
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: HomeScreen(locationService: FakeLocationService()),
-      ),
-    );
-    await tester.tap(tab('explore'));
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(
-        of: find.byType(AppPageHeader),
-        matching: find.text('Explore'),
-      ),
-      findsOneWidget,
-    );
-    await tester.enterText(find.byType(TextField), 'James');
-    await tester.pumpAndSettle();
-    expect(find.text('James Mwangi'), findsOneWidget);
-    expect(find.text('David Otieno'), findsNothing);
+  testWidgets(
+    'Explore keeps search and Profile shows quick access and logs out',
+    (tester) async {
+      phone(tester);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: HomeScreen(locationService: FakeLocationService()),
+        ),
+      );
+      await tester.tap(tab('explore'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(AppPageHeader),
+          matching: find.text('Explore'),
+        ),
+        findsOneWidget,
+      );
+      await tester.enterText(find.byType(TextField), 'James');
+      await tester.pumpAndSettle();
+      expect(find.text('James Mwangi'), findsOneWidget);
+      expect(find.text('David Otieno'), findsNothing);
 
-    await tester.tap(tab('profile'));
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Welcome to StadiFix. Sign in to manage your account.'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Sign In'));
-    await tester.pumpAndSettle();
-    expect(find.text('Sign in'), findsOneWidget);
-    expect(find.byType(DashboardNavigation), findsNothing);
-  });
+      await tester.tap(tab('profile'));
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome to StadiFix'), findsOneWidget);
+      expect(find.text('Preview account'), findsOneWidget);
+      expect(find.text('Quick Access'), findsOneWidget);
+      expect(find.text('Preferences'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('profile-bookings-count')),
+          matching: find.text('${BookingHistory.instance.entries.length}'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('profile-saved-count')),
+          matching: find.text('0'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('My Bookings'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardNavigation), findsOneWidget);
+      expect(find.text('My Bookings'), findsOneWidget);
+      await tester.tap(tab('profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Favorites'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardNavigation), findsOneWidget);
+      expect(find.text('Saved professionals'), findsOneWidget);
+      await tester.tap(tab('profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Service location'));
+      await tester.pumpAndSettle();
+      expect(find.text('Select service location'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      final headerPosition = tester.getTopLeft(find.byType(AppPageHeader));
+      final footerPosition = tester.getTopLeft(
+        find.byType(DashboardNavigation),
+      );
+      final logout = find.byKey(const ValueKey('profile-logout'));
+      await tester.scrollUntilVisible(
+        logout,
+        160,
+        scrollable: find.descendant(
+          of: find.byKey(const PageStorageKey('profile-scroll')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(tester.getTopLeft(find.byType(AppPageHeader)), headerPosition);
+      expect(
+        tester.getTopLeft(find.byType(DashboardNavigation)),
+        footerPosition,
+      );
+      await tester.tap(logout);
+      await tester.pumpAndSettle();
+      expect(find.text('Log out?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardNavigation), findsOneWidget);
+      await tester.tap(logout);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Log out'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in'), findsOneWidget);
+      expect(find.byType(DashboardNavigation), findsNothing);
+    },
+  );
 
   testWidgets('Detected service area reaches the provider preview', (
     tester,
@@ -209,6 +277,23 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Categories').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(tab('profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome to StadiFix'), findsOneWidget);
+    expect(find.byType(DashboardNavigation), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('profile-logout')),
+      150,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey('profile-scroll')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(
+      find.byKey(const ValueKey('profile-logout')).hitTestable(),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
