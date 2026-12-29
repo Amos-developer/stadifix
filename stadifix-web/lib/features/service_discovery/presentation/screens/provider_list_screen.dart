@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/localization/app_language.dart';
+
 import '../../data/demo_professionals.dart';
 import '../../domain/models/professional.dart';
+import '../../domain/models/service_location.dart';
 import 'provider_profile_screen.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/widgets/app_page_header.dart';
@@ -12,7 +15,8 @@ class ProviderListScreen extends StatefulWidget {
   const ProviderListScreen({
     super.key,
     this.category,
-    this.city = 'Nairobi',
+    this.city = 'Tanzania',
+    this.serviceLocation,
     this.favorites,
     this.pageTitle,
     this.onBack,
@@ -20,6 +24,7 @@ class ProviderListScreen extends StatefulWidget {
 
   final String? category;
   final String city;
+  final ServiceLocation? serviceLocation;
   final Set<String>? favorites;
   final String? pageTitle;
   final VoidCallback? onBack;
@@ -81,14 +86,14 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              const LocalizedText(
                 'Sort professionals',
                 style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 16),
               for (final option in _Sort.values)
                 ListTile(
-                  title: Text(switch (option) {
+                  title: LocalizedText(switch (option) {
                     _Sort.recommended => 'Recommended',
                     _Sort.price => 'Price: low to high',
                     _Sort.nearest => 'Nearest first',
@@ -169,7 +174,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                           : ColoredBox(
                               color: AppColors.softBlue,
                               child: Center(
-                                child: Text(
+                                child: LocalizedText(
                                   provider.name
                                       .split(' ')
                                       .map((part) => part[0])
@@ -189,7 +194,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        LocalizedText(
                           provider.name,
                           style: const TextStyle(
                             fontSize: 16,
@@ -198,7 +203,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        LocalizedText(
                           role,
                           style: const TextStyle(
                             color: AppColors.muted,
@@ -274,8 +279,8 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                   ),
                   const SizedBox(width: 3),
                   Expanded(
-                    child: Text(
-                      '${widget.city} · ${provider.distanceKm.toStringAsFixed(0)} km away',
+                    child: LocalizedText(
+                      '${context.tr('Sample distance')}: ${provider.distanceKm.toStringAsFixed(0)} km',
                       style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.muted,
@@ -341,7 +346,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                     controller: _search,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
-                      hintText: 'Search by name or service',
+                      hintText: context.tr('Search by name or service'),
                       hintStyle: const TextStyle(
                         fontSize: 14,
                         color: Color(0xFF8B95A7),
@@ -379,21 +384,21 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                   child: Row(
                     children: [
                       FilterChip(
-                        label: const Text('Top rated · 4.8+'),
+                        label: const LocalizedText('Top rated · 4.8+'),
                         selected: _topRated,
                         onSelected: (value) =>
                             setState(() => _topRated = value),
                       ),
                       const SizedBox(width: 8),
                       FilterChip(
-                        label: const Text('Saved'),
+                        label: const LocalizedText('Saved'),
                         selected: _savedOnly,
                         onSelected: (value) =>
                             setState(() => _savedOnly = value),
                       ),
                       const SizedBox(width: 8),
                       ActionChip(
-                        label: Text(switch (_sort) {
+                        label: LocalizedText(switch (_sort) {
                           _Sort.recommended => 'Recommended',
                           _Sort.price => 'Lowest price',
                           _Sort.nearest => 'Nearest first',
@@ -409,15 +414,15 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          '${results.length} ${results.length == 1 ? 'professional' : 'professionals'} in ${widget.city}',
+                        child: LocalizedText(
+                          '${results.length} ${context.tr('Demo professionals')} | ${widget.serviceLocation?.displayName ?? widget.city}',
                           style: const TextStyle(
                             fontSize: 13,
                             color: AppColors.muted,
                           ),
                         ),
                       ),
-                      const Text(
+                      const LocalizedText(
                         'DEMO',
                         style: TextStyle(
                           fontSize: 10,
@@ -443,7 +448,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                                   color: Color(0xFF94A8C5),
                                 ),
                                 const SizedBox(height: 12),
-                                const Text(
+                                const LocalizedText(
                                   'No professionals found',
                                   style: TextStyle(
                                     fontSize: 20,
@@ -451,13 +456,13 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                const Text(
+                                const LocalizedText(
                                   'Try another name or clear your filters.',
                                   textAlign: TextAlign.center,
                                 ),
                                 TextButton(
                                   onPressed: _reset,
-                                  child: const Text('Clear filters'),
+                                  child: const LocalizedText('Clear filters'),
                                 ),
                               ],
                             ),
@@ -470,7 +475,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                               index == results.length
                               ? const Padding(
                                   padding: EdgeInsets.all(12),
-                                  child: Text(
+                                  child: LocalizedText(
                                     'Sample profiles, prices and distances.\nLive services are not connected yet.',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(

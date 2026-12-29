@@ -9,18 +9,18 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: ProviderListScreen(category: 'Plumbing')),
     );
-    expect(find.text('3 professionals in Nairobi'), findsOneWidget);
+    expect(find.textContaining('3 Demo professionals'), findsOneWidget);
     await tester.tap(find.byTooltip('Save James Mwangi'));
     await tester.tap(find.text('Saved'));
     await tester.pumpAndSettle();
-    expect(find.text('1 professional in Nairobi'), findsOneWidget);
+    expect(find.textContaining('1 Demo professionals'), findsOneWidget);
     expect(find.text('James Mwangi'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'nobody');
     await tester.pumpAndSettle();
     expect(find.text('No professionals found'), findsOneWidget);
     await tester.tap(find.text('Clear filters'));
     await tester.pumpAndSettle();
-    expect(find.text('3 professionals in Nairobi'), findsOneWidget);
+    expect(find.textContaining('3 Demo professionals'), findsOneWidget);
     await tester.tap(find.byTooltip('Sort and filter'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Price: low to high'));

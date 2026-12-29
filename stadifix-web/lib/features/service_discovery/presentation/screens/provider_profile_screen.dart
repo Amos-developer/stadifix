@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../../shared/localization/app_language.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../../booking/presentation/screens/booking_screen.dart';
@@ -11,7 +14,7 @@ class ProviderProfileScreen extends StatefulWidget {
   const ProviderProfileScreen({
     super.key,
     required this.professional,
-    this.city = 'Nairobi',
+    this.city = 'Tanzania',
     this.favorites,
   });
 
@@ -61,7 +64,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                 size: 40,
               ),
               const SizedBox(height: 16),
-              Text(
+              LocalizedText(
                 booking
                     ? 'Book ${widget.professional.name}'
                     : 'Message ${widget.professional.name}',
@@ -73,9 +76,9 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
               ),
               const SizedBox(height: 12),
               if (booking) ...[
-                Text(_selectedService ?? widget.professional.service),
+                LocalizedText(_selectedService ?? widget.professional.service),
                 const SizedBox(height: 8),
-                Text(
+                LocalizedText(
                   'From KSh ${widget.professional.hourlyRate}/hr',
                   style: const TextStyle(
                     color: _blue,
@@ -84,7 +87,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                 ),
                 const SizedBox(height: 12),
               ],
-              Text(
+              LocalizedText(
                 booking
                     ? 'Booking is coming soon. No appointment has been created.'
                     : 'Messaging is coming soon. No message has been sent.',
@@ -92,7 +95,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Got it'),
+                child: const LocalizedText('Got it'),
               ),
             ],
           ),
@@ -108,23 +111,25 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Share professional'),
+        title: const LocalizedText('Share professional'),
         content: SelectableText(summary),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: const LocalizedText('Cancel'),
           ),
           FilledButton.icon(
             icon: const Icon(Icons.copy_rounded, size: 18),
-            label: const Text('Copy details'),
+            label: const LocalizedText('Copy details'),
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: summary));
               if (!dialogContext.mounted) return;
               Navigator.pop(dialogContext);
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Profile details copied.')),
+                  const SnackBar(
+                    content: LocalizedText('Profile details copied.'),
+                  ),
                 );
               }
             },
@@ -139,7 +144,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
       children: [
         Icon(icon, color: _blue, size: 23),
         const SizedBox(height: 8),
-        Text(
+        LocalizedText(
           value,
           textAlign: TextAlign.center,
           style: const TextStyle(
@@ -149,7 +154,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
+        LocalizedText(
           label,
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 11, color: _muted),
@@ -160,7 +165,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
 
   Widget _heading(String title) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: Text(
+    child: LocalizedText(
       title,
       style: const TextStyle(
         fontSize: 19,
@@ -233,7 +238,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                                     size: 64,
                                   ),
                                   const SizedBox(height: 10),
-                                  Text(
+                                  LocalizedText(
                                     provider.role,
                                     style: const TextStyle(
                                       color: _blue,
@@ -252,7 +257,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                   spacing: 10,
                   runSpacing: 8,
                   children: [
-                    Text(
+                    LocalizedText(
                       provider.name,
                       style: const TextStyle(
                         fontSize: 25,
@@ -280,7 +285,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                               color: Color(0xFF15996B),
                             ),
                             SizedBox(width: 4),
-                            Text(
+                            LocalizedText(
                               'Verified',
                               style: TextStyle(
                                 fontSize: 11,
@@ -294,7 +299,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                   ],
                 ),
                 const SizedBox(height: 7),
-                Text(
+                LocalizedText(
                   provider.role,
                   style: const TextStyle(fontSize: 15, color: _muted),
                 ),
@@ -308,19 +313,19 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                       color: Color(0xFFFFB514),
                       size: 22,
                     ),
-                    Text(
+                    LocalizedText(
                       '${provider.rating}',
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         color: _ink,
                       ),
                     ),
-                    Text(
+                    LocalizedText(
                       '(${provider.reviews} reviews)',
                       style: const TextStyle(color: _muted, fontSize: 13),
                     ),
-                    const Text('•', style: TextStyle(color: _muted)),
-                    Text(
+                    const LocalizedText('•', style: TextStyle(color: _muted)),
+                    LocalizedText(
                       '${provider.distanceKm.toStringAsFixed(0)} km away',
                       style: const TextStyle(color: _muted, fontSize: 13),
                     ),
@@ -360,8 +365,8 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                 ),
                 const SizedBox(height: 26),
                 _heading('About'),
-                Text(
-                  'Professional ${provider.role.toLowerCase()} with ${provider.yearsExperience}+ years of experience in residential and commercial ${provider.service.toLowerCase()} services. Helping homeowners in ${widget.city} with careful workmanship and practical solutions.',
+                LocalizedText(
+                  'Professional ${provider.role.toLowerCase()} with ${provider.yearsExperience}+ years of experience in residential and commercial ${provider.service.toLowerCase()} services. This is a sample profile; live availability in the selected service area has not been verified.',
                   style: const TextStyle(
                     fontSize: 14,
                     height: 1.65,
@@ -370,7 +375,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                 ),
                 const SizedBox(height: 24),
                 _heading('Services'),
-                const Text(
+                const LocalizedText(
                   'Choose a service to include in your booking preview.',
                   style: TextStyle(color: _muted, fontSize: 12),
                 ),
@@ -381,7 +386,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                   children: provider.services
                       .map(
                         (service) => ChoiceChip(
-                          label: Text(service),
+                          label: LocalizedText(service),
                           selected: _selectedService == service,
                           selectedColor: const Color(0xFFD9EBFF),
                           backgroundColor: AppColors.softBlue,
@@ -414,11 +419,11 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            const LocalizedText(
                               'Starting rate',
                               style: TextStyle(color: _muted, fontSize: 12),
                             ),
-                            Text(
+                            LocalizedText(
                               'KSh ${provider.hourlyRate}/hr',
                               style: const TextStyle(
                                 color: _ink,
@@ -439,7 +444,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                     color: const Color(0xFFEDF3FA),
                     borderRadius: BorderRadius.circular(AppRadii.control),
                   ),
-                  child: const Text(
+                  child: const LocalizedText(
                     'Demo profile: verification, experience, jobs, ratings and pricing are sample data. Live booking and messaging are not connected.',
                     style: TextStyle(fontSize: 11, height: 1.5, color: _muted),
                   ),
@@ -471,7 +476,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                           Icons.chat_bubble_outline_rounded,
                           size: 18,
                         ),
-                        label: const Text('Message'),
+                        label: const LocalizedText('Message'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: _blue,
                           minimumSize: const Size(0, 52),
@@ -498,7 +503,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                             ),
                           ),
                         ),
-                        child: const Text('Book Now'),
+                        child: const LocalizedText('Book Now'),
                       ),
                     ),
                   ],

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../shared/localization/app_language.dart';
+
 import '../../../../shared/theme/app_theme.dart';
 
 /// Social sign-in affordances. OAuth is deliberately not connected in preview.
@@ -15,7 +17,9 @@ class SocialAuthButtons extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('$provider authentication is not connected yet.'),
+          content: LocalizedText(
+            '$provider authentication is not connected yet.',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -32,7 +36,7 @@ class SocialAuthButtons extends StatelessWidget {
         dimension: 20,
         child: CustomPaint(painter: _GoogleMark()),
       ),
-      label: const Text('Google'),
+      label: const LocalizedText('Google'),
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.navy,
         backgroundColor: Colors.white,
@@ -46,7 +50,7 @@ class SocialAuthButtons extends StatelessWidget {
     final apple = FilledButton.icon(
       onPressed: enabled ? () => _showPreview(context, 'Apple') : null,
       icon: const Icon(Icons.apple, size: 24),
-      label: const Text('Apple'),
+      label: const LocalizedText('Apple'),
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.navy,
         foregroundColor: Colors.white,
@@ -64,7 +68,7 @@ class SocialAuthButtons extends StatelessWidget {
             Expanded(child: Divider(color: AppColors.outline)),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
+              child: LocalizedText(
                 'Or continue with',
                 style: TextStyle(fontSize: 12, color: AppColors.muted),
               ),

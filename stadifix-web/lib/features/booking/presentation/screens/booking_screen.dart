@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/localization/app_language.dart';
+
 import '../../../service_discovery/domain/models/professional.dart';
 import '../../domain/models/booking_preview.dart';
 import '../../data/booking_history.dart';
@@ -12,7 +14,7 @@ class BookingScreen extends StatefulWidget {
     super.key,
     required this.professional,
     this.service,
-    this.city = 'Nairobi',
+    this.city = 'Tanzania',
   });
 
   final Professional professional;
@@ -60,14 +62,14 @@ class _BookingScreenState extends State<BookingScreen> {
   void _priceInfo() => showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Estimated price'),
-      content: Text(
+      title: const LocalizedText('Estimated price'),
+      content: LocalizedText(
         'KSh ${widget.professional.hourlyRate} is a sample estimate for one hour. Final pricing may depend on the work, duration and materials. This preview does not check live availability or create a booking.',
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Got it'),
+          child: const LocalizedText('Got it'),
         ),
       ],
     ),
@@ -93,7 +95,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
   Widget _heading(String title) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
-    child: Text(
+    child: LocalizedText(
       title,
       style: const TextStyle(
         fontSize: 18,
@@ -161,7 +163,7 @@ class _BookingScreenState extends State<BookingScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            LocalizedText(
                               provider.name,
                               style: const TextStyle(
                                 fontSize: 17,
@@ -170,7 +172,7 @@ class _BookingScreenState extends State<BookingScreen> {
                               ),
                             ),
                             const SizedBox(height: 5),
-                            Text(
+                            LocalizedText(
                               provider.role,
                               style: const TextStyle(
                                 fontSize: 13,
@@ -245,7 +247,7 @@ class _BookingScreenState extends State<BookingScreen> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text(
+                                LocalizedText(
                                   _weekdays[date.weekday - 1],
                                   style: TextStyle(
                                     fontSize: 13,
@@ -253,7 +255,7 @@ class _BookingScreenState extends State<BookingScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 7),
-                                Text(
+                                LocalizedText(
                                   '${_months[date.month - 1]} ${date.day}',
                                   style: TextStyle(
                                     fontSize: 14,
@@ -276,7 +278,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   children: List.generate(
                     _times.length,
                     (index) => ChoiceChip(
-                      label: Text(_times[index]),
+                      label: LocalizedText(_times[index]),
                       selected: _selectedTime == index,
                       showCheckmark: false,
                       selectedColor: _blue,
@@ -301,7 +303,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Chip(
-                      label: Text(widget.service!),
+                      label: LocalizedText(widget.service!),
                       backgroundColor: AppColors.softBlue,
                       side: BorderSide.none,
                     ),
@@ -339,7 +341,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 Row(
                   children: [
                     const Expanded(
-                      child: Text(
+                      child: LocalizedText(
                         'Estimated Price',
                         style: TextStyle(
                           fontSize: 15,
@@ -348,7 +350,7 @@ class _BookingScreenState extends State<BookingScreen> {
                         ),
                       ),
                     ),
-                    Text(
+                    LocalizedText(
                       'KSh ${provider.hourlyRate}',
                       style: const TextStyle(
                         fontSize: 20,
@@ -367,7 +369,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     ),
                   ],
                 ),
-                const Text(
+                const LocalizedText(
                   'Based on one hour of service. Final price may vary.',
                   style: TextStyle(fontSize: 12, color: _muted),
                 ),
@@ -383,7 +385,7 @@ class _BookingScreenState extends State<BookingScreen> {
                         borderRadius: BorderRadius.circular(AppRadii.control),
                       ),
                     ),
-                    child: const Text(
+                    child: const LocalizedText(
                       'Confirm Booking',
                       style: TextStyle(
                         fontSize: 16,
@@ -393,7 +395,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Text(
+                const LocalizedText(
                   'Demo availability · No booking or payment will be made',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 11, color: _muted),

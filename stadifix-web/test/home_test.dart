@@ -1,9 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stadifix_web/features/service_discovery/presentation/screens/home_screen.dart';
+import 'package:stadifix_web/features/service_discovery/domain/models/service_location.dart';
 import 'package:stadifix_web/features/service_discovery/presentation/widgets/dashboard_navigation.dart';
 import 'package:stadifix_web/features/service_discovery/presentation/widgets/service_carousel.dart';
 import 'package:stadifix_web/shared/widgets/app_page_header.dart';
+
+class FakeLocationService implements LocationService {
+  const FakeLocationService();
+  @override
+  Future<LocationResult> detect({required bool requestPermission}) async =>
+      const LocationResult(
+        LocationStatus.detected,
+        location: ServiceLocation(
+          region: 'Dar es Salaam',
+          district: 'Kinondoni',
+          area: 'Mbezi',
+        ),
+      );
+}
+
+class DeniedLocationService implements LocationService {
+  const DeniedLocationService();
+  @override
+  Future<LocationResult> detect({required bool requestPermission}) async =>
+      const LocationResult(LocationStatus.permissionDenied);
+}
 
 void main() {
   void phone(WidgetTester tester) {
@@ -19,10 +41,14 @@ void main() {
     tester,
   ) async {
     phone(tester);
-    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: HomeScreen(locationService: FakeLocationService()),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Your Location'), findsOneWidget);
-    expect(find.text('Nairobi'), findsWidgets);
+    expect(find.text('Tanzania'), findsWidgets);
     expect(find.byType(DashboardNavigation), findsOneWidget);
     expect(find.byKey(const ValueKey('service-carousel')), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
@@ -71,7 +97,11 @@ void main() {
     tester,
   ) async {
     phone(tester);
-    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: HomeScreen(locationService: FakeLocationService()),
+      ),
+    );
     await tester.tap(tab('explore'));
     await tester.pumpAndSettle();
     expect(
@@ -98,19 +128,28 @@ void main() {
     expect(find.byType(DashboardNavigation), findsNothing);
   });
 
-  testWidgets('Changing the selected city updates the fixed header', (
+  testWidgets('Detected service area reaches the provider preview', (
     tester,
   ) async {
     phone(tester);
-    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
-    await tester.tap(find.byTooltip('Change location'));
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: HomeScreen(locationService: FakeLocationService()),
+      ),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Mombasa'));
+    expect(find.text('Dar es Salaam, Kinondoni (Mbezi)'), findsOneWidget);
+    await tester.tap(find.byTooltip('Notifications'));
     await tester.pumpAndSettle();
-    expect(find.text('Mombasa'), findsOneWidget);
+    expect(find.text('You have no notifications yet.'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
     await tester.tap(tab('explore'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('professionals in Mombasa'), findsOneWidget);
+    expect(
+      find.textContaining('Dar es Salaam, Kinondoni (Mbezi)'),
+      findsWidgets,
+    );
   });
 
   testWidgets('Each of the eight slideshow images and actions works', (
@@ -156,7 +195,7 @@ void main() {
           builder: (context) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: TextScaler.linear(1.3)),
-            child: const HomeScreen(),
+            child: const HomeScreen(locationService: FakeLocationService()),
           ),
         ),
       ),
@@ -177,7 +216,11 @@ void main() {
     'Only Home has location; other tabs have centered titles and Back',
     (tester) async {
       phone(tester);
-      await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: HomeScreen(locationService: FakeLocationService()),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Your Location'), findsOneWidget);
       expect(find.byType(AppPageHeader), findsNothing);
@@ -255,4 +298,34 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('Denied location allows manual Tanzania region and district', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: HomeScreen(locationService: DeniedLocationService()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tap to select your region'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('service-location-button')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Location permission is needed to detect your area.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Select location manually'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dodoma').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'Dodoma City');
+    await tester.enterText(find.byType(TextFormField).last, 'Kikuyu');
+    await tester.tap(find.text('Save location'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dodoma, Dodoma City (Kikuyu)'), findsOneWidget);
+  });
 }

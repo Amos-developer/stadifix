@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/localization/app_language.dart';
+
 import '../../../../shared/theme/app_theme.dart';
 import '../../../service_discovery/presentation/screens/home_screen.dart';
 import '../../data/repositories/remembered_login_store.dart';
@@ -71,7 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Your email preference could not be saved.'),
+            content: LocalizedText('Your email preference could not be saved.'),
           ),
         );
       }
@@ -85,7 +87,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _forgotPassword() {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Password recovery is not available yet.')),
+      const SnackBar(
+        content: LocalizedText('Password recovery is not available yet.'),
+      ),
     );
   }
 
@@ -105,7 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.username, AutofillHints.email],
             autocorrect: false,
-            decoration: authFieldDecoration('Email'),
+            decoration: authFieldDecoration(context.tr('Email')),
           ),
           const SizedBox(height: 12),
           TextFormField(
@@ -117,9 +121,11 @@ class _LoginScreenState extends State<LoginScreen> {
             textInputAction: TextInputAction.done,
             onFieldSubmitted: (_) => _submit(),
             decoration: authFieldDecoration(
-              'Password',
+              context.tr('Password'),
               suffix: IconButton(
-                tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                tooltip: context.tr(
+                  _obscurePassword ? 'Show password' : 'Hide password',
+                ),
                 onPressed: () =>
                     setState(() => _obscurePassword = !_obscurePassword),
                 icon: Icon(
@@ -136,7 +142,7 @@ class _LoginScreenState extends State<LoginScreen> {
             alignment: Alignment.centerRight,
             child: TextButton(
               onPressed: _submitting ? null : _forgotPassword,
-              child: const Text(
+              child: const LocalizedText(
                 'Forgot Password?',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
@@ -152,7 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   }),
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
-            title: const Text(
+            title: const LocalizedText(
               'Save email and login on this device',
               style: TextStyle(
                 fontSize: 13,
@@ -160,7 +166,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 color: AppColors.navy,
               ),
             ),
-            subtitle: const Text(
+            subtitle: const LocalizedText(
               'Your email only. Passwords are not saved.',
               style: TextStyle(fontSize: 11, color: AppColors.muted),
             ),
@@ -179,10 +185,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       semanticsLabel: 'Signing in',
                     ),
                   )
-                : const Text('Sign In'),
+                : const LocalizedText('Sign In'),
           ),
           const SizedBox(height: 8),
-          const Text(
+          const LocalizedText(
             'Preview mode: credentials are optional.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: AppColors.muted),

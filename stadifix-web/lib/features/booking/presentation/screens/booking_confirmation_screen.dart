@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../../shared/localization/app_language.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../domain/models/booking_preview.dart';
@@ -21,7 +24,7 @@ class BookingConfirmationScreen extends StatelessWidget {
         Icon(icon, size: 18, color: const Color(0xFF39465E)),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(
+          child: LocalizedText(
             text,
             style: const TextStyle(fontSize: 14, color: _ink, height: 1.4),
           ),
@@ -76,7 +79,7 @@ class BookingConfirmationScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  LocalizedText(
                     booking.professional.name,
                     style: const TextStyle(
                       fontSize: 17,
@@ -85,7 +88,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  LocalizedText(
                     booking.professional.role,
                     style: const TextStyle(fontSize: 13, color: _muted),
                   ),
@@ -109,12 +112,12 @@ class BookingConfirmationScreen extends StatelessWidget {
         Row(
           children: [
             const Expanded(
-              child: Text(
+              child: LocalizedText(
                 'Estimated Price',
                 style: TextStyle(fontSize: 13, color: _muted),
               ),
             ),
-            Text(
+            LocalizedText(
               'KSh ${booking.professional.hourlyRate}',
               style: const TextStyle(
                 fontSize: 20,
@@ -140,7 +143,7 @@ class BookingConfirmationScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              const LocalizedText(
                 'Booking Details',
                 style: TextStyle(
                   fontSize: 24,
@@ -152,22 +155,22 @@ class BookingConfirmationScreen extends StatelessWidget {
               _summary(context),
               if (booking.notes.isNotEmpty) ...[
                 const SizedBox(height: 20),
-                const Text(
+                const LocalizedText(
                   'Service notes',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
-                Text(booking.notes),
+                LocalizedText(booking.notes),
               ],
               const SizedBox(height: 20),
-              const Text(
+              const LocalizedText(
                 'Local preview only. No appointment has been submitted and no payment has been taken.',
                 style: TextStyle(fontSize: 12, color: _muted, height: 1.5),
               ),
               const SizedBox(height: 20),
               FilledButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Done'),
+                child: const LocalizedText('Done'),
               ),
             ],
           ),
@@ -185,8 +188,9 @@ class BookingConfirmationScreen extends StatelessWidget {
       ),
     );
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Booking details copied.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: LocalizedText('Booking details copied.')),
+    );
   }
 
   @override
@@ -218,7 +222,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
+              const LocalizedText(
                 'Booking Confirmed!',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -229,7 +233,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
+              const LocalizedText(
                 'Your booking preview is ready.\nHere are your service details.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -252,14 +256,14 @@ class BookingConfirmationScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(AppRadii.control),
                     ),
                   ),
-                  child: const Text(
+                  child: const LocalizedText(
                     'View Booking',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
+              const LocalizedText(
                 'Local preview · Not submitted to a professional',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11, color: _muted),

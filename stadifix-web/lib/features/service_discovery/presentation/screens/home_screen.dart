@@ -1,9 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+import '../../../../shared/localization/app_language.dart';
 
 import '../../../booking/presentation/screens/my_bookings_screen.dart';
 
 import '../../../authentication/presentation/screens/login_screen.dart';
 import '../../data/demo_professionals.dart';
+import '../../data/services/device_location_service.dart';
+import '../../domain/models/service_location.dart';
+import '../widgets/location_picker.dart';
 import '../../domain/models/professional.dart';
 import '../widgets/home_header.dart';
 import '../widgets/dashboard_navigation.dart';
@@ -14,13 +21,18 @@ import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/widgets/app_page_header.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    this.locationService = const DeviceLocationService(),
+  });
+
+  final LocationService locationService;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static const _blue = AppColors.primary;
   static const _categories = [
     (name: 'Plumbing', icon: Icons.plumbing_rounded, color: Color(0xFF0877EE)),
@@ -50,8 +62,123 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   final _favorites = <String>{};
-  static const _cities = ['Nairobi', 'Mombasa', 'Kisumu'];
-  String _city = _cities.first;
+  ServiceLocation _location = const ServiceLocation();
+  LocationStatus _locationStatus = LocationStatus.detecting;
+  bool _detecting = false;
+  bool _manualLocation = false;
+  Timer? _locationRefresh;
+  String get _city => _location.displayName;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _detectLocation(requestPermission: true);
+    });
+    // Refresh only while Home is visible and automatic location is enabled.
+    _locationRefresh = Timer.periodic(const Duration(minutes: 3), (_) {
+      if (mounted &&
+          !_manualLocation &&
+          _tab == 0 &&
+          (ModalRoute.of(context)?.isCurrent ?? false) &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+          !(_navigators[0].currentState?.canPop() ?? false)) {
+        _detectLocation(requestPermission: false);
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        !_manualLocation &&
+        (ModalRoute.of(context)?.isCurrent ?? false)) {
+      _detectLocation(requestPermission: false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _locationRefresh?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _detectLocation({required bool requestPermission}) async {
+    if (_detecting || _manualLocation) return;
+    _detecting = true;
+    setState(() => _locationStatus = LocationStatus.detecting);
+    LocationResult result;
+    try {
+      result = await widget.locationService.detect(
+        requestPermission: requestPermission,
+      );
+    } catch (_) {
+      result = const LocationResult(LocationStatus.unavailable);
+    }
+    _detecting = false;
+    if (!mounted || _manualLocation) return;
+    setState(() {
+      _locationStatus = result.status;
+      _location = result.location ?? const ServiceLocation();
+    });
+    // Existing booking/detail routes retain their original location snapshot;
+    // newly opened routes and future backend queries use the new service area.
+  }
+
+  Future<void> _showLocationOptions() async {
+    final action = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const LocalizedText('Select service location'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LocalizedText(
+              _location.displayName,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            LocalizedText(locationStatusMessage(_locationStatus)),
+            if (_locationStatus == LocationStatus.detected)
+              const LocalizedText('Location details may be approximate.'),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(context, 'automatic'),
+              icon: const Icon(Icons.my_location_rounded),
+              label: const LocalizedText('Use my current location'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.pop(context, 'manual'),
+              icon: const Icon(Icons.edit_location_alt_outlined),
+              label: const LocalizedText('Select location manually'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const LocalizedText('Close'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'automatic') {
+      _manualLocation = false;
+      await _detectLocation(requestPermission: true);
+      return;
+    }
+    final location = await showDialog<ServiceLocation>(
+      context: context,
+      builder: (_) => LocationPicker(initial: _location),
+    );
+    if (mounted && location != null) await _changeLocation(location);
+  }
+
   int _tab = 0;
   final _navigators = List.generate(5, (_) => GlobalKey<NavigatorState>());
 
@@ -66,24 +193,23 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _tab = index);
   }
 
-  Future<void> _changeCity(String city) async {
-    if (city == _city) return;
+  Future<void> _changeLocation(ServiceLocation location) async {
     if (_navigators.any((key) => key.currentState?.canPop() ?? false)) {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Change service location?'),
-          content: const Text(
+          title: const LocalizedText('Change service location?'),
+          content: const LocalizedText(
             'Open service pages will return to their start. Any unfinished booking draft may be lost. Saved bookings are kept.',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: const LocalizedText('Cancel'),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Change location'),
+              child: const LocalizedText('Change location'),
             ),
           ],
         ),
@@ -93,7 +219,11 @@ class _HomeScreenState extends State<HomeScreen> {
     for (final key in _navigators) {
       key.currentState?.popUntil((route) => route.isFirst);
     }
-    setState(() => _city = city);
+    setState(() {
+      _manualLocation = true;
+      _location = location;
+      _locationStatus = LocationStatus.manual;
+    });
   }
 
   List<Professional> get _professionals => demoProfessionals;
@@ -102,12 +232,12 @@ class _HomeScreenState extends State<HomeScreen> {
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
+        title: LocalizedText(title),
+        content: LocalizedText(message),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: const LocalizedText('Close'),
           ),
         ],
       ),
@@ -133,6 +263,7 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => ProviderListScreen(
           category: category,
           city: _city,
+          serviceLocation: _location,
           favorites: _favorites,
         ),
       ),
@@ -153,7 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
+                  const LocalizedText(
                     'All Services',
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
                   ),
@@ -162,7 +293,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ))
                     ListTile(
                       leading: Icon(category.icon, color: category.color),
-                      title: Text(category.name),
+                      title: LocalizedText(category.name),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
                         Navigator.pop(context);
@@ -181,7 +312,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _sectionTitle(String title, VoidCallback onSeeAll) => Row(
     children: [
       Expanded(
-        child: Text(
+        child: LocalizedText(
           title,
           style: const TextStyle(
             fontSize: 18,
@@ -192,7 +323,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       TextButton(
         onPressed: onSeeAll,
-        child: const Text(
+        child: const LocalizedText(
           'See All',
           style: TextStyle(
             color: AppColors.primary,
@@ -229,7 +360,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 : ColoredBox(
                     color: AppColors.softBlue,
                     child: Center(
-                      child: Text(
+                      child: LocalizedText(
                         professional.name
                             .split(' ')
                             .map((part) => part[0])
@@ -243,14 +374,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
           ),
         ),
-        title: Text(
+        title: LocalizedText(
           professional.name,
           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            LocalizedText(
               professional.service,
               style: const TextStyle(fontSize: 13, color: AppColors.muted),
             ),
@@ -351,7 +482,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(height: 7),
-                    Text(
+                    LocalizedText(
                       category.name,
                       textAlign: TextAlign.center,
                       maxLines: 2,
@@ -371,8 +502,8 @@ class _HomeScreenState extends State<HomeScreen> {
       const SizedBox(height: 10),
       _sectionTitle('Top Rated Professionals', () => _openProviders()),
       ..._professionals.map(_professionalCard),
-      const Text(
-        'Preview data • Profiles and reviews are samples',
+      const LocalizedText(
+        'Sample profiles only. Local professionals will be retrieved when the backend is connected.',
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 11, color: AppColors.muted),
       ),
@@ -409,12 +540,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: AppColors.primary,
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  const LocalizedText(
                     'No saved professionals yet',
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  const LocalizedText(
                     'Save a professional you would like to contact later.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.muted),
@@ -422,7 +553,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: () => _selectTab(1),
-                    child: const Text('Explore services'),
+                    child: const LocalizedText('Explore services'),
                   ),
                 ],
               ),
@@ -449,7 +580,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Icon(Icons.person_outline_rounded, color: _blue, size: 39),
             ),
             const SizedBox(height: 18),
-            const Text(
+            const LocalizedText(
               'Welcome to StadiFix. Sign in to manage your account.',
               textAlign: TextAlign.center,
             ),
@@ -458,7 +589,7 @@ class _HomeScreenState extends State<HomeScreen> {
               onPressed: () => Navigator.of(context, rootNavigator: true).push(
                 MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
               ),
-              child: const Text('Sign In'),
+              child: const LocalizedText('Sign In'),
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
@@ -467,7 +598,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 'Messages will be available when your account is connected.',
               ),
               icon: const Icon(Icons.chat_bubble_outline_rounded),
-              label: const Text('Messages'),
+              label: const LocalizedText('Messages'),
             ),
           ],
         ),
@@ -479,13 +610,20 @@ class _HomeScreenState extends State<HomeScreen> {
     0 => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        HomeHeader(city: _city, cities: _cities, onCityChanged: _changeCity),
+        HomeHeader(
+          location: _location,
+          status: _locationStatus,
+          onLocation: _showLocationOptions,
+          onNotifications: () =>
+              _notice('Notifications', 'You have no notifications yet.'),
+        ),
         Expanded(child: _home()),
       ],
     ),
     1 => ProviderListScreen(
       pageTitle: 'Explore',
       city: _city,
+      serviceLocation: _location,
       favorites: _favorites,
       onBack: () => _selectTab(0),
     ),
@@ -503,7 +641,7 @@ class _HomeScreenState extends State<HomeScreen> {
         key: _navigators[index],
         pages: [
           MaterialPage<void>(
-            key: ValueKey('dashboard-root-$index-$_city'),
+            key: ValueKey('dashboard-root-$index'),
             child: Material(color: AppColors.canvas, child: _tabContent(index)),
           ),
         ],

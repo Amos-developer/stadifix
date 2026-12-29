@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../shared/localization/app_language.dart';
+
 import '../../../authentication/presentation/screens/login_screen.dart';
 import '../../../../shared/theme/app_theme.dart';
 
@@ -188,7 +190,7 @@ class _SplashScreenState extends State<SplashScreen>
                                                     ),
                                               ),
                                             ),
-                                            child: const Text(
+                                            child: const LocalizedText(
                                               'Continue with app',
                                               textAlign: TextAlign.center,
                                               style: TextStyle(

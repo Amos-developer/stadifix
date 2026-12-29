@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/localization/app_language.dart';
+
 import '../../data/booking_history.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/widgets/app_page_header.dart';
@@ -31,18 +33,18 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cancel this booking?'),
-        content: Text(
+        title: const LocalizedText('Cancel this booking?'),
+        content: LocalizedText(
           'Cancel your local booking preview with ${entry.booking.professional.name}? No professional will be notified.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep Booking'),
+            child: const LocalizedText('Keep Booking'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(
+            child: const LocalizedText(
               'Cancel Booking',
               style: TextStyle(color: Color(0xFFCF4656)),
             ),
@@ -76,7 +78,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       MaterialLocalizations.of(context).formatTimeOfDay(time),
     );
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Booking preview rescheduled.')),
+      const SnackBar(content: LocalizedText('Booking preview rescheduled.')),
     );
   }
 
@@ -93,12 +95,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              const LocalizedText(
                 'Booking Details',
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 18),
-              Text(
+              LocalizedText(
                 booking.professional.name,
                 style: const TextStyle(
                   fontSize: 18,
@@ -106,28 +108,30 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              Text('${booking.service} · ${booking.city}'),
+              LocalizedText('${booking.service} · ${booking.city}'),
               const SizedBox(height: 10),
-              Text(
+              LocalizedText(
                 '${MaterialLocalizations.of(context).formatFullDate(booking.date)} · ${booking.time}',
               ),
               const SizedBox(height: 10),
-              Text('Status: ${_statusLabel(entry.status)}'),
+              LocalizedText('Status: ${_statusLabel(entry.status)}'),
               const SizedBox(height: 10),
-              Text('Estimated price: KSh ${booking.professional.hourlyRate}'),
+              LocalizedText(
+                'Estimated price: KSh ${booking.professional.hourlyRate}',
+              ),
               if (booking.notes.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                Text(booking.notes),
+                LocalizedText(booking.notes),
               ],
               const SizedBox(height: 20),
-              const Text(
+              const LocalizedText(
                 'Local preview only. No appointment or payment has been submitted.',
                 style: TextStyle(fontSize: 12, color: _muted),
               ),
               const SizedBox(height: 20),
               FilledButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Done'),
+                child: const LocalizedText('Done'),
               ),
             ],
           ),
@@ -177,7 +181,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   : ColoredBox(
                       color: AppColors.softBlue,
                       child: Center(
-                        child: Text(
+                        child: LocalizedText(
                           provider.name
                               .split(' ')
                               .map((part) => part[0])
@@ -197,7 +201,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                LocalizedText(
                   provider.name,
                   style: const TextStyle(
                     fontSize: 16,
@@ -206,7 +210,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                LocalizedText(
                   provider.role,
                   style: const TextStyle(color: _muted, fontSize: 12),
                 ),
@@ -221,7 +225,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                     ),
                     const SizedBox(width: 7),
                     Expanded(
-                      child: Text(
+                      child: LocalizedText(
                         '${MaterialLocalizations.of(context).formatMediumDate(booking.date)} · ${booking.time}',
                         style: const TextStyle(
                           fontSize: 12,
@@ -247,7 +251,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                           color: _muted,
                         ),
                         const SizedBox(width: 5),
-                        Text(
+                        LocalizedText(
                           booking.city,
                           style: const TextStyle(fontSize: 12, color: _muted),
                         ),
@@ -262,7 +266,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                         color: statusColor.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(AppRadii.card),
                       ),
-                      child: Text(
+                      child: LocalizedText(
                         _statusLabel(entry.status),
                         style: TextStyle(
                           fontSize: 11,
@@ -282,31 +286,31 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                         entry.status == BookingStatus.pending) ...[
                       OutlinedButton(
                         onPressed: () => _reschedule(entry),
-                        child: const Text('Reschedule'),
+                        child: const LocalizedText('Reschedule'),
                       ),
                       OutlinedButton(
                         onPressed: () => _cancel(entry),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: const Color(0xFFCF4656),
                         ),
-                        child: const Text('Cancel'),
+                        child: const LocalizedText('Cancel'),
                       ),
                     ] else ...[
                       OutlinedButton(
                         onPressed: () => _details(entry),
-                        child: const Text('View Details'),
+                        child: const LocalizedText('View Details'),
                       ),
                       if (!_isPast(entry))
                         OutlinedButton(
                           onPressed: () => ScaffoldMessenger.of(context)
                               .showSnackBar(
                                 const SnackBar(
-                                  content: Text(
+                                  content: LocalizedText(
                                     'Messaging is not connected yet.',
                                   ),
                                 ),
                               ),
-                          child: const Text('Message'),
+                          child: const LocalizedText('Message'),
                         ),
                     ],
                   ],
@@ -353,7 +357,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                             ),
                           ),
                         ),
-                        child: Text(
+                        child: LocalizedText(
                           past ? 'Past' : 'Upcoming',
                           textAlign: TextAlign.center,
                           style: TextStyle(
@@ -379,7 +383,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                             color: Color(0xFF9AACBF),
                           ),
                           const SizedBox(height: 14),
-                          Text(
+                          LocalizedText(
                             _past
                                 ? 'No past bookings yet'
                                 : 'No upcoming bookings',
@@ -389,7 +393,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
+                          const LocalizedText(
                             'Your local booking previews will appear here.',
                             style: TextStyle(color: _muted, fontSize: 12),
                           ),
@@ -402,7 +406,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       itemBuilder: (context, index) => index == entries.length
                           ? const Padding(
                               padding: EdgeInsets.all(8),
-                              child: Text(
+                              child: LocalizedText(
                                 'Local previews · Changes are not sent to professionals',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(fontSize: 11, color: _muted),

@@ -2,7 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../shared/localization/app_language.dart';
+
 import '../../../../shared/theme/app_theme.dart';
+import '../../../../shared/widgets/language_button.dart';
 
 /// The shared StadiFix authentication shell keeps both forms visually aligned.
 class AuthLayout extends StatelessWidget {
@@ -125,7 +128,7 @@ class _AuthHeader extends StatelessWidget {
                 children: [
                   if (Navigator.of(context).canPop())
                     IconButton(
-                      tooltip: 'Back',
+                      tooltip: context.tr('Back'),
                       onPressed: () => Navigator.of(context).maybePop(),
                       color: Colors.white,
                       icon: const Icon(Icons.arrow_back_rounded, size: 23),
@@ -141,7 +144,7 @@ class _AuthHeader extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 9),
-                  const Flexible(
+                  const Expanded(
                     child: Text.rich(
                       TextSpan(
                         children: [
@@ -162,12 +165,13 @@ class _AuthHeader extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const LanguageButton(color: Colors.white),
                 ],
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  LocalizedText(
                     title,
                     style: const TextStyle(
                       fontSize: 32,
@@ -178,7 +182,7 @@ class _AuthHeader extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
+                  LocalizedText(
                     subtitle,
                     style: const TextStyle(
                       fontSize: 14,
@@ -250,13 +254,13 @@ class AuthPageLink extends StatelessWidget {
     alignment: WrapAlignment.center,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      Text(
+      LocalizedText(
         prompt,
         style: const TextStyle(fontSize: 13, color: AppColors.muted),
       ),
       TextButton(
         onPressed: onPressed,
-        child: Text(
+        child: LocalizedText(
           action,
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
         ),

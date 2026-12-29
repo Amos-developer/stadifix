@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/localization/app_language.dart';
+
 import '../../data/repositories/auth_repository.dart';
 import '../../domain/models/register_request.dart';
 import '../widgets/auth_layout.dart';
@@ -93,14 +95,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Terms & Conditions'),
-        content: const Text(
+        title: const LocalizedText('Terms & Conditions'),
+        content: const LocalizedText(
           'The StadiFix terms are not available yet. Please review the published terms before creating an account.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: const LocalizedText('Close'),
           ),
         ],
       ),
@@ -127,7 +129,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 size: 64,
               ),
               const SizedBox(height: 16),
-              const Text(
+              const LocalizedText(
                 'Registration preview complete. No account was created.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.muted, fontSize: 15),
@@ -136,7 +138,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               FilledButton(
                 onPressed: _signIn,
                 style: authPrimaryButtonStyle(),
-                child: const Text('Sign In'),
+                child: const LocalizedText('Sign In'),
               ),
             ] else ...[
               TextFormField(
@@ -145,8 +147,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.name],
-                validator: RegisterRequest.validateName,
-                decoration: authFieldDecoration('Full Name'),
+                validator: (value) =>
+                    context.trNullable(RegisterRequest.validateName(value)),
+                decoration: authFieldDecoration(context.tr('Full Name')),
               ),
               const SizedBox(height: 10),
               TextFormField(
@@ -156,19 +159,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 textInputAction: TextInputAction.next,
                 autocorrect: false,
                 autofillHints: const [AutofillHints.email],
-                validator: RegisterRequest.validateEmail,
-                decoration: authFieldDecoration('Email'),
+                validator: (value) =>
+                    context.trNullable(RegisterRequest.validateEmail(value)),
+                decoration: authFieldDecoration(context.tr('Email')),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<UserRole>(
                 initialValue: _role,
                 isExpanded: true,
-                decoration: authFieldDecoration('Account Type'),
+                decoration: authFieldDecoration(context.tr('Account Type')),
                 items: UserRole.values
                     .map(
                       (role) => DropdownMenuItem(
                         value: role,
-                        child: Text(
+                        child: LocalizedText(
                           role.label,
                           style: const TextStyle(fontSize: 14),
                         ),
@@ -189,15 +193,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 autocorrect: false,
                 enableSuggestions: false,
                 textInputAction: TextInputAction.done,
-                validator: RegisterRequest.validatePassword,
+                validator: (value) =>
+                    context.trNullable(RegisterRequest.validatePassword(value)),
                 onFieldSubmitted: (_) => _submit(),
                 decoration: authFieldDecoration(
-                  'Password',
-                  hint: 'At least 12 characters',
+                  context.tr('Password'),
+                  hint: context.tr('At least 12 characters'),
                   suffix: IconButton(
-                    tooltip: _obscurePassword
-                        ? 'Show password'
-                        : 'Hide password',
+                    tooltip: context.tr(
+                      _obscurePassword ? 'Show password' : 'Hide password',
+                    ),
                     onPressed: () =>
                         setState(() => _obscurePassword = !_obscurePassword),
                     icon: Icon(
@@ -223,7 +228,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 contentPadding: EdgeInsets.zero,
                 activeColor: _blue,
                 dense: true,
-                title: const Text(
+                title: const LocalizedText(
                   'I agree to the Terms & Conditions',
                   style: TextStyle(
                     fontSize: 13,
@@ -236,14 +241,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: _submitting ? null : _showTerms,
-                  child: const Text(
+                  child: const LocalizedText(
                     'Read Terms & Conditions',
                     style: TextStyle(fontSize: 12),
                   ),
                 ),
               ),
               if (_showTermsError)
-                const Text(
+                const LocalizedText(
                   'Please accept the Terms & Conditions.',
                   style: TextStyle(color: Color(0xFFBA1A1A), fontSize: 12),
                 ),
@@ -252,7 +257,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Semantics(
                     liveRegion: true,
-                    child: Text(
+                    child: LocalizedText(
                       _error!,
                       style: const TextStyle(color: Color(0xFFBA1A1A)),
                     ),
@@ -270,10 +275,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           semanticsLabel: 'Completing registration preview',
                         ),
                       )
-                    : const Text('Sign Up'),
+                    : const LocalizedText('Sign Up'),
               ),
               const SizedBox(height: 8),
-              const Text(
+              const LocalizedText(
                 'Preview mode: no account will be created.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: AppColors.muted),
