@@ -6,6 +6,8 @@ import '../../../authentication/presentation/screens/login_screen.dart';
 import '../../data/demo_professionals.dart';
 import '../../domain/models/professional.dart';
 import '../widgets/home_header.dart';
+import '../widgets/dashboard_navigation.dart';
+import '../widgets/service_carousel.dart';
 import 'provider_list_screen.dart';
 import 'provider_profile_screen.dart';
 import '../../../../shared/theme/app_theme.dart';
@@ -46,28 +48,54 @@ class _HomeScreenState extends State<HomeScreen> {
     (name: 'More', icon: Icons.more_horiz_rounded, color: Color(0xFF233C68)),
   ];
 
-  final _search = TextEditingController();
   final _favorites = <String>{};
   static const _cities = ['Nairobi', 'Mombasa', 'Kisumu'];
   String _city = _cities.first;
-  String? _category;
   int _tab = 0;
+  final _navigators = List.generate(5, (_) => GlobalKey<NavigatorState>());
 
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
+  NavigatorState get _activeNavigator => _navigators[_tab].currentState!;
+
+  void _selectTab(int index) {
+    if (index == _tab) {
+      _activeNavigator.popUntil((route) => route.isFirst);
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _tab = index);
   }
 
-  List<Professional> get _professionals {
-    final query = _search.text.trim().toLowerCase();
-    return demoProfessionals.where((professional) {
-      return (_category == null || professional.service == _category) &&
-          '${professional.name} ${professional.service}'.toLowerCase().contains(
-            query,
-          );
-    }).toList();
+  Future<void> _changeCity(String city) async {
+    if (city == _city) return;
+    if (_navigators.any((key) => key.currentState?.canPop() ?? false)) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Change service location?'),
+          content: const Text(
+            'Open service pages will return to their start. Any unfinished booking draft may be lost. Saved bookings are kept.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Change location'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+    }
+    for (final key in _navigators) {
+      key.currentState?.popUntil((route) => route.isFirst);
+    }
+    setState(() => _city = city);
   }
+
+  List<Professional> get _professionals => demoProfessionals;
 
   void _notice(String title, String message) {
     showDialog<void>(
@@ -86,7 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _showProfessional(Professional professional) async {
-    await Navigator.of(context).push(
+    await _activeNavigator.push(
       MaterialPageRoute<void>(
         builder: (_) => ProviderProfileScreen(
           professional: professional,
@@ -99,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openProviders([String? category]) async {
-    await Navigator.of(context).push(
+    await _activeNavigator.push(
       MaterialPageRoute<void>(
         builder: (_) => ProviderListScreen(
           category: category,
@@ -272,152 +300,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _serviceBanner() => LayoutBuilder(
-    builder: (context, constraints) {
-      final largeText = MediaQuery.textScalerOf(context).scale(21) > 25;
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(21),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 180),
-          child: Stack(
-            alignment: Alignment.centerLeft,
-            children: [
-              Positioned.fill(
-                child: Image.asset(
-                  'assets/images/home_professional.png',
-                  fit: BoxFit.cover,
-                  alignment: const Alignment(0.7, -0.65),
-                ),
-              ),
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        const Color(0xEB060C2D),
-                        largeText
-                            ? const Color(0xCC092C6C)
-                            : const Color(0x77092C6C),
-                        largeText
-                            ? const Color(0xA0060C2D)
-                            : const Color(0x00092C6C),
-                      ],
-                      stops: const [0, 0.57, 1],
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: constraints.maxWidth * (largeText ? 0.84 : 0.62),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Professional\nHome Services',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 21,
-                          height: 1.15,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.4,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'At your doorstep',
-                        style: TextStyle(
-                          color: Color(0xFFDAE9FF),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      FilledButton.icon(
-                        onPressed: _showCategories,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.royalBlue,
-                          minimumSize: const Size(0, 42),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        icon: const Icon(Icons.arrow_forward_rounded, size: 17),
-                        iconAlignment: IconAlignment.end,
-                        label: const Text(
-                          'Book Now',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
-
   Widget _home() => ListView(
-    padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+    key: const PageStorageKey('home-scroll'),
+    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
     children: [
-      HomeHeader(
-        time: DateTime.now(),
-        city: _city,
-        cities: _cities,
-        onCityChanged: (city) => setState(() => _city = city),
-        onNotifications: () =>
-            _notice('Notifications', 'You have no notifications yet.'),
-      ),
-      const SizedBox(height: 18),
-      TextField(
-        controller: _search,
-        onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(
-          hintText: 'Search for services...',
-          hintStyle: const TextStyle(fontSize: 14, color: AppColors.muted),
-          prefixIcon: const Icon(
-            Icons.search_rounded,
-            size: 23,
-            color: AppColors.primary,
-          ),
-          suffixIcon: _search.text.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: 'Clear search',
-                  onPressed: () => setState(_search.clear),
-                  icon: const Icon(Icons.close, size: 18),
-                ),
-          filled: true,
-          fillColor: AppColors.surface,
-          contentPadding: const EdgeInsets.symmetric(vertical: 16),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(15),
-            borderSide: const BorderSide(color: Color(0xFFE1E8F1)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(15),
-            borderSide: const BorderSide(color: Color(0xFFE1E8F1)),
-          ),
-        ),
-      ),
-      const SizedBox(height: 18),
-      _serviceBanner(),
-      const SizedBox(height: 12),
+      ServiceCarousel(onServiceSelected: _openProviders),
       _sectionTitle('Categories', _showCategories),
       LayoutBuilder(
         builder: (context, constraints) {
@@ -452,15 +339,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 60,
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: _category == category.name
-                            ? const Color(0xFFE5F1FF)
-                            : Colors.white,
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: _category == category.name
-                              ? _blue
-                              : const Color(0xFFE5EAF2),
-                        ),
+                        border: Border.all(color: const Color(0xFFE5EAF2)),
                       ),
                       child: Icon(
                         category.icon,
@@ -487,29 +368,7 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       ),
       const SizedBox(height: 10),
-      _sectionTitle('Top Rated Professionals', () {
-        setState(() {
-          _category = null;
-          _search.clear();
-        });
-        _openProviders();
-      }),
-      if (_category != null)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: InputChip(
-            label: Text(_category!),
-            onDeleted: () => setState(() => _category = null),
-          ),
-        ),
-      if (_professionals.isEmpty)
-        const Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'No professionals found. Try another service or name.',
-            textAlign: TextAlign.center,
-          ),
-        ),
+      _sectionTitle('Top Rated Professionals', () => _openProviders()),
       ..._professionals.map(_professionalCard),
       const Text(
         'Preview data • Profiles and reviews are samples',
@@ -519,94 +378,163 @@ class _HomeScreenState extends State<HomeScreen> {
     ],
   );
 
-  Widget _destination() {
-    final title = ['Home', 'Bookings', 'Messages', 'Profile'][_tab];
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              [
-                Icons.home,
-                Icons.calendar_month_outlined,
-                Icons.chat_bubble_outline,
-                Icons.person_outline,
-              ][_tab],
-              color: _blue,
-              size: 54,
-            ),
-            const SizedBox(height: 18),
-            Text(
-              title,
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              _tab == 3
-                  ? 'Welcome to StadiFix. Sign in to manage your account.'
-                  : '$title will be available when your account is connected.',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            if (_tab == 3)
-              FilledButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
-                ),
-                child: const Text('Sign In'),
-              )
-            else
-              TextButton(
-                onPressed: () => setState(() => _tab = 0),
-                child: const Text('Explore Services'),
-              ),
-          ],
+  Widget _savedPage() {
+    final saved = _professionals
+        .where((professional) => _favorites.contains(professional.name))
+        .toList();
+    return ListView(
+      key: const PageStorageKey('saved-scroll'),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+      children: [
+        const Text(
+          'Saved professionals',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            color: AppColors.navy,
+          ),
         ),
-      ),
+        const SizedBox(height: 18),
+        if (saved.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFE5EAF2)),
+            ),
+            child: Column(
+              children: [
+                const Icon(
+                  Icons.bookmark_border_rounded,
+                  size: 48,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'No saved professionals yet',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Save a professional you would like to contact later.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.muted),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => _selectTab(1),
+                  child: const Text('Explore services'),
+                ),
+              ],
+            ),
+          )
+        else
+          ...saved.map(_professionalCard),
+      ],
     );
   }
+
+  Widget _profilePage() => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(28),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const CircleAvatar(
+            radius: 38,
+            backgroundColor: AppColors.softBlue,
+            child: Icon(Icons.person_outline_rounded, color: _blue, size: 39),
+          ),
+          const SizedBox(height: 18),
+          const Text(
+            'Profile',
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Welcome to StadiFix. Sign in to manage your account.',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: () => Navigator.of(context, rootNavigator: true).push(
+              MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+            ),
+            child: const Text('Sign In'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => _notice(
+              'Messages',
+              'Messages will be available when your account is connected.',
+            ),
+            icon: const Icon(Icons.chat_bubble_outline_rounded),
+            label: const Text('Messages'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _tabContent(int index) => switch (index) {
+    0 => _home(),
+    1 => ProviderListScreen(city: _city, favorites: _favorites),
+    2 => MyBookingsScreen(onBack: () => _selectTab(0)),
+    3 => _savedPage(),
+    _ => _profilePage(),
+  };
+
+  Widget _tabNavigator(int index) => TickerMode(
+    enabled: index == _tab,
+    child: NavigatorPopHandler<Object?>(
+      enabled: index == _tab,
+      onPopWithResult: (result) => _navigators[index].currentState?.pop(result),
+      child: Navigator(
+        key: _navigators[index],
+        pages: [
+          MaterialPage<void>(
+            key: ValueKey('dashboard-root-$index-$_city'),
+            child: Material(color: AppColors.canvas, child: _tabContent(index)),
+          ),
+        ],
+        onDidRemovePage: (_) {},
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.canvas,
     body: SafeArea(
+      bottom: false,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: _tab == 0
-              ? _home()
-              : _tab == 1
-              ? MyBookingsScreen(onBack: () => setState(() => _tab = 0))
-              : _destination(),
+          child: Column(
+            children: [
+              HomeHeader(
+                city: _city,
+                cities: _cities,
+                onCityChanged: _changeCity,
+              ),
+              Expanded(
+                child: IndexedStack(
+                  index: _tab,
+                  children: [
+                    for (var index = 0; index < 5; index++)
+                      _tabNavigator(index),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
-    bottomNavigationBar: NavigationBar(
+    bottomNavigationBar: DashboardNavigation(
       selectedIndex: _tab,
-      onDestinationSelected: (tab) => setState(() => _tab = tab),
-      backgroundColor: Colors.white,
-      indicatorColor: AppColors.softBlue,
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home, color: _blue),
-          label: 'Home',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.calendar_month_outlined),
-          label: 'Bookings',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.chat_bubble_outline_rounded),
-          label: 'Messages',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.person_outline_rounded),
-          label: 'Profile',
-        ),
-      ],
+      onSelected: _selectTab,
     ),
   );
 }

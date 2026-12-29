@@ -64,6 +64,7 @@ flutter:
     - assets/images/splash_home.png
     - assets/images/onboarding_professional.png
     - assets/images/home_professional.png
+    - assets/images/services/
     - assets/images/provider_profile.png
 
 flutter_launcher_icons:
