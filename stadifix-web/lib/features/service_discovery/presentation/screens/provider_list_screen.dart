@@ -4,6 +4,7 @@ import '../../data/demo_professionals.dart';
 import '../../domain/models/professional.dart';
 import 'provider_profile_screen.dart';
 import '../../../../shared/theme/app_theme.dart';
+import '../../../../shared/widgets/app_page_header.dart';
 
 enum _Sort { recommended, price, nearest }
 
@@ -13,11 +14,15 @@ class ProviderListScreen extends StatefulWidget {
     this.category,
     this.city = 'Nairobi',
     this.favorites,
+    this.pageTitle,
+    this.onBack,
   });
 
   final String? category;
   final String city;
   final Set<String>? favorites;
+  final String? pageTitle;
+  final VoidCallback? onBack;
 
   @override
   State<ProviderListScreen> createState() => _ProviderListScreenState();
@@ -130,7 +135,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: const Color(0xFFE8EDF4)),
         boxShadow: const [
           BoxShadow(
@@ -141,7 +146,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
         ],
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         onTap: () => _details(provider),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -151,7 +156,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(AppRadii.control),
                     child: SizedBox(
                       width: 76,
                       height: 90,
@@ -312,20 +317,15 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
     final results = _results;
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppBar(
-        backgroundColor: AppColors.canvas,
-        surfaceTintColor: Colors.transparent,
-        title: Text(
-          widget.category ?? 'Service Professionals',
-          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-        ),
+      appBar: AppPageHeader(
+        title: widget.pageTitle ?? widget.category ?? 'Service Professionals',
+        onBack: widget.onBack,
         actions: [
           IconButton(
             tooltip: 'Sort and filter',
             onPressed: _filters,
             icon: const Icon(Icons.tune_rounded),
           ),
-          const SizedBox(width: 8),
         ],
       ),
       body: SafeArea(
@@ -360,11 +360,11 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(15),
+                        borderRadius: BorderRadius.circular(AppRadii.control),
                         borderSide: const BorderSide(color: Color(0xFFE5EAF2)),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(15),
+                        borderRadius: BorderRadius.circular(AppRadii.control),
                         borderSide: const BorderSide(color: Color(0xFFE5EAF2)),
                       ),
                     ),

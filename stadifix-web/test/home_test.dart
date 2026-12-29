@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:stadifix_web/features/service_discovery/presentation/screens/home_screen.dart';
 import 'package:stadifix_web/features/service_discovery/presentation/widgets/dashboard_navigation.dart';
 import 'package:stadifix_web/features/service_discovery/presentation/widgets/service_carousel.dart';
+import 'package:stadifix_web/shared/widgets/app_page_header.dart';
 
 void main() {
   void phone(WidgetTester tester) {
@@ -46,12 +47,16 @@ void main() {
     await tester.tap(find.text('James Mwangi'));
     await tester.pumpAndSettle();
     expect(find.text('Professional Profile'), findsOneWidget);
-    expect(find.text('Your Location'), findsOneWidget);
+    expect(find.byType(AppPageHeader), findsOneWidget);
+    expect(find.byTooltip('Back'), findsOneWidget);
+    expect(find.text('Your Location'), findsNothing);
     expect(find.byType(DashboardNavigation), findsOneWidget);
     await tester.tap(find.text('Book Now'));
     await tester.pumpAndSettle();
     expect(find.text('Book Service'), findsOneWidget);
-    expect(find.text('Your Location'), findsOneWidget);
+    expect(find.byType(AppPageHeader), findsOneWidget);
+    expect(find.byTooltip('Back'), findsOneWidget);
+    expect(find.text('Your Location'), findsNothing);
     expect(find.byType(DashboardNavigation), findsOneWidget);
     await tester.tap(tab('bookings'));
     await tester.pumpAndSettle();
@@ -69,7 +74,13 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
     await tester.tap(tab('explore'));
     await tester.pumpAndSettle();
-    expect(find.text('Service Professionals'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppPageHeader),
+        matching: find.text('Explore'),
+      ),
+      findsOneWidget,
+    );
     await tester.enterText(find.byType(TextField), 'James');
     await tester.pumpAndSettle();
     expect(find.text('James Mwangi'), findsOneWidget);
@@ -161,4 +172,87 @@ void main() {
     expect(find.text('Categories').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'Only Home has location; other tabs have centered titles and Back',
+    (tester) async {
+      phone(tester);
+      await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+      await tester.pumpAndSettle();
+      expect(find.text('Your Location'), findsOneWidget);
+      expect(find.byType(AppPageHeader), findsNothing);
+      for (final (destination, title) in [
+        ('explore', 'Explore'),
+        ('bookings', 'My Bookings'),
+        ('saved', 'Saved professionals'),
+        ('profile', 'Profile'),
+      ]) {
+        await tester.tap(tab(destination));
+        await tester.pumpAndSettle();
+        final header = find.byType(AppPageHeader);
+        final titleFinder = find.descendant(
+          of: header,
+          matching: find.text(title),
+        );
+        expect(header, findsOneWidget);
+        expect(titleFinder, findsOneWidget);
+        expect(find.text('Your Location'), findsNothing);
+        expect(find.byType(DashboardNavigation), findsOneWidget);
+        expect(
+          tester.getCenter(titleFinder).dx,
+          closeTo(tester.getCenter(header).dx, 1.0),
+        );
+        final back = find.descendant(
+          of: header,
+          matching: find.byTooltip('Back'),
+        );
+        expect(back, findsOneWidget);
+        expect(
+          tester.getCenter(back).dx,
+          lessThan(tester.getCenter(header).dx),
+        );
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(find.text('Your Location'), findsOneWidget);
+        expect(find.byType(AppPageHeader), findsNothing);
+      }
+    },
+  );
+
+  testWidgets(
+    'Shared title bar keeps two detail actions without shifting the title',
+    (tester) async {
+      phone(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            appBar: AppPageHeader(
+              title: 'Professional Profile',
+              onBack: () {},
+              actions: [
+                IconButton(
+                  tooltip: 'Save',
+                  onPressed: () {},
+                  icon: const Icon(Icons.favorite_border),
+                ),
+                IconButton(
+                  tooltip: 'Share',
+                  onPressed: () {},
+                  icon: const Icon(Icons.share),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.byTooltip('Back'), findsOneWidget);
+      expect(find.byTooltip('Save'), findsOneWidget);
+      expect(find.byTooltip('Share'), findsOneWidget);
+      expect(
+        tester.getCenter(find.text('Professional Profile')).dx,
+        closeTo(tester.getCenter(find.byType(AppPageHeader)).dx, 1.0),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

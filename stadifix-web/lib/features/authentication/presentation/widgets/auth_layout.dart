@@ -70,7 +70,7 @@ class AuthLayout extends StatelessWidget {
                           decoration: const BoxDecoration(
                             color: AppColors.surface,
                             borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(32),
+                              top: Radius.circular(AppRadii.panel),
                             ),
                             boxShadow: [
                               BoxShadow(
@@ -131,7 +131,7 @@ class _AuthHeader extends StatelessWidget {
                       icon: const Icon(Icons.arrow_back_rounded, size: 23),
                     ),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadii.small),
                     child: Image.asset(
                       'assets/images/app_icon.png',
                       width: 38,
@@ -202,7 +202,7 @@ InputDecoration authFieldDecoration(
   Widget? suffix,
 }) {
   final outline = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: BorderRadius.circular(AppRadii.control),
     borderSide: const BorderSide(color: AppColors.outline),
   );
   return InputDecoration(
@@ -228,7 +228,9 @@ ButtonStyle authPrimaryButtonStyle() => FilledButton.styleFrom(
   minimumSize: const Size(double.infinity, 52),
   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
   textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(AppRadii.control),
+  ),
 );
 
 class AuthPageLink extends StatelessWidget {

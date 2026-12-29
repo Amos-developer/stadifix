@@ -21,6 +21,27 @@ abstract final class AppColors {
   );
 }
 
+/// Corner sizes shared by the entire StadiFix interface.
+/// Circular avatars, artwork and progress dots retain their natural shape.
+abstract final class AppRadii {
+  static const double indicator = 3;
+  static const double small = 6;
+  static const double control = 8;
+  static const double card = 10;
+  static const double feature = 12;
+  static const double panel = 14;
+
+  static const controlShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(control)),
+  );
+  static const cardShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(card)),
+  );
+  static const panelShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(panel)),
+  );
+}
+
 abstract final class AppTheme {
   static ThemeData get light {
     final scheme =
@@ -56,15 +77,37 @@ abstract final class AppTheme {
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.navy,
         surfaceTintColor: Colors.transparent,
+        centerTitle: true,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
+          shape: AppRadii.controlShape,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          shape: AppRadii.controlShape,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(shape: AppRadii.controlShape),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(shape: AppRadii.controlShape),
+      ),
+      cardTheme: base.cardTheme.copyWith(shape: AppRadii.cardShape),
+      chipTheme: base.chipTheme.copyWith(shape: AppRadii.controlShape),
+      dialogTheme: base.dialogTheme.copyWith(shape: AppRadii.panelShape),
+      popupMenuTheme: base.popupMenuTheme.copyWith(shape: AppRadii.cardShape),
+      bottomSheetTheme: base.bottomSheetTheme.copyWith(
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadii.panel),
+          ),
+        ),
       ),
       navigationBarTheme: const NavigationBarThemeData(
         backgroundColor: AppColors.surface,

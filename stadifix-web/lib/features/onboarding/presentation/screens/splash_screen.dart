@@ -183,7 +183,9 @@ class _SplashScreenState extends State<SplashScreen>
                                                   ),
                                               shape: RoundedRectangleBorder(
                                                 borderRadius:
-                                                    BorderRadius.circular(18),
+                                                    BorderRadius.circular(
+                                                      AppRadii.card,
+                                                    ),
                                               ),
                                             ),
                                             child: const Text(
@@ -225,7 +227,7 @@ class _BrandLogo extends StatelessWidget {
     width: 148,
     height: 148,
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(37),
+      borderRadius: BorderRadius.circular(AppRadii.panel),
       border: Border.all(color: const Color(0x5576DAFF)),
       boxShadow: const [
         BoxShadow(color: Color(0x4000BFFF), blurRadius: 42, spreadRadius: 4),
@@ -237,7 +239,7 @@ class _BrandLogo extends StatelessWidget {
       ],
     ),
     child: ClipRRect(
-      borderRadius: BorderRadius.circular(36),
+      borderRadius: BorderRadius.circular(AppRadii.panel),
       child: Image.asset(
         'assets/images/app_icon.png',
         fit: BoxFit.cover,

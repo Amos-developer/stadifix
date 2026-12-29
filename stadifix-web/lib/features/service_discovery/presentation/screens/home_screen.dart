@@ -11,6 +11,7 @@ import '../widgets/service_carousel.dart';
 import 'provider_list_screen.dart';
 import 'provider_profile_screen.dart';
 import '../../../../shared/theme/app_theme.dart';
+import '../../../../shared/widgets/app_page_header.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -209,13 +210,13 @@ class _HomeScreenState extends State<HomeScreen> {
       elevation: 0,
       color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         side: const BorderSide(color: Color(0xFFF0F2F6)),
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         leading: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadii.control),
           child: SizedBox(
             width: 58,
             height: 64,
@@ -325,7 +326,7 @@ class _HomeScreenState extends State<HomeScreen> {
             itemBuilder: (context, index) {
               final category = _categories[index];
               return InkWell(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadii.control),
                 onTap: () {
                   if (category.name == 'More') {
                     _showCategories();
@@ -340,7 +341,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       width: double.infinity,
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(AppRadii.card),
                         border: Border.all(color: const Color(0xFFE5EAF2)),
                       ),
                       child: Icon(
@@ -382,104 +383,112 @@ class _HomeScreenState extends State<HomeScreen> {
     final saved = _professionals
         .where((professional) => _favorites.contains(professional.name))
         .toList();
-    return ListView(
-      key: const PageStorageKey('saved-scroll'),
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-      children: [
-        const Text(
-          'Saved professionals',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            color: AppColors.navy,
-          ),
-        ),
-        const SizedBox(height: 18),
-        if (saved.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE5EAF2)),
-            ),
-            child: Column(
-              children: [
-                const Icon(
-                  Icons.bookmark_border_rounded,
-                  size: 48,
-                  color: AppColors.primary,
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'No saved professionals yet',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Save a professional you would like to contact later.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.muted),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () => _selectTab(1),
-                  child: const Text('Explore services'),
-                ),
-              ],
-            ),
-          )
-        else
-          ...saved.map(_professionalCard),
-      ],
+    return Scaffold(
+      backgroundColor: AppColors.canvas,
+      appBar: AppPageHeader(
+        title: 'Saved professionals',
+        onBack: () => _selectTab(0),
+      ),
+      body: ListView(
+        key: const PageStorageKey('saved-scroll'),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+        children: [
+          if (saved.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                border: Border.all(color: const Color(0xFFE5EAF2)),
+              ),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.bookmark_border_rounded,
+                    size: 48,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'No saved professionals yet',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Save a professional you would like to contact later.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.muted),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () => _selectTab(1),
+                    child: const Text('Explore services'),
+                  ),
+                ],
+              ),
+            )
+          else
+            ...saved.map(_professionalCard),
+        ],
+      ),
     );
   }
 
-  Widget _profilePage() => Center(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(28),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const CircleAvatar(
-            radius: 38,
-            backgroundColor: AppColors.softBlue,
-            child: Icon(Icons.person_outline_rounded, color: _blue, size: 39),
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            'Profile',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Welcome to StadiFix. Sign in to manage your account.',
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: () => Navigator.of(context, rootNavigator: true).push(
-              MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+  Widget _profilePage() => Scaffold(
+    backgroundColor: AppColors.canvas,
+    appBar: AppPageHeader(title: 'Profile', onBack: () => _selectTab(0)),
+    body: Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const CircleAvatar(
+              radius: 38,
+              backgroundColor: AppColors.softBlue,
+              child: Icon(Icons.person_outline_rounded, color: _blue, size: 39),
             ),
-            child: const Text('Sign In'),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: () => _notice(
-              'Messages',
-              'Messages will be available when your account is connected.',
+            const SizedBox(height: 18),
+            const Text(
+              'Welcome to StadiFix. Sign in to manage your account.',
+              textAlign: TextAlign.center,
             ),
-            icon: const Icon(Icons.chat_bubble_outline_rounded),
-            label: const Text('Messages'),
-          ),
-        ],
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () => Navigator.of(context, rootNavigator: true).push(
+                MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+              ),
+              child: const Text('Sign In'),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => _notice(
+                'Messages',
+                'Messages will be available when your account is connected.',
+              ),
+              icon: const Icon(Icons.chat_bubble_outline_rounded),
+              label: const Text('Messages'),
+            ),
+          ],
+        ),
       ),
     ),
   );
 
   Widget _tabContent(int index) => switch (index) {
-    0 => _home(),
-    1 => ProviderListScreen(city: _city, favorites: _favorites),
+    0 => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HomeHeader(city: _city, cities: _cities, onCityChanged: _changeCity),
+        Expanded(child: _home()),
+      ],
+    ),
+    1 => ProviderListScreen(
+      pageTitle: 'Explore',
+      city: _city,
+      favorites: _favorites,
+      onBack: () => _selectTab(0),
+    ),
     2 => MyBookingsScreen(onBack: () => _selectTab(0)),
     3 => _savedPage(),
     _ => _profilePage(),
@@ -511,22 +520,10 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: Column(
+          child: IndexedStack(
+            index: _tab,
             children: [
-              HomeHeader(
-                city: _city,
-                cities: _cities,
-                onCityChanged: _changeCity,
-              ),
-              Expanded(
-                child: IndexedStack(
-                  index: _tab,
-                  children: [
-                    for (var index = 0; index < 5; index++)
-                      _tabNavigator(index),
-                  ],
-                ),
-              ),
+              for (var index = 0; index < 5; index++) _tabNavigator(index),
             ],
           ),
         ),

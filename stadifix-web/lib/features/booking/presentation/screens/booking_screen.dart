@@ -5,6 +5,7 @@ import '../../domain/models/booking_preview.dart';
 import '../../data/booking_history.dart';
 import 'booking_confirmation_screen.dart';
 import '../../../../shared/theme/app_theme.dart';
+import '../../../../shared/widgets/app_page_header.dart';
 
 class BookingScreen extends StatefulWidget {
   const BookingScreen({
@@ -107,21 +108,14 @@ class _BookingScreenState extends State<BookingScreen> {
     final provider = widget.professional;
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppBar(
-        backgroundColor: AppColors.canvas,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: true,
-        title: const Text(
-          'Book Service',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-        ),
+      appBar: AppPageHeader(
+        title: 'Book Service',
         actions: [
           IconButton(
             tooltip: 'Booking information',
             onPressed: _priceInfo,
             icon: const Icon(Icons.info_outline_rounded, size: 22),
           ),
-          const SizedBox(width: 6),
         ],
       ),
       body: SafeArea(
@@ -136,13 +130,13 @@ class _BookingScreenState extends State<BookingScreen> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(AppRadii.card),
                     border: Border.all(color: const Color(0xFFEDF0F5)),
                   ),
                   child: Row(
                     children: [
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(AppRadii.control),
                         child: SizedBox(
                           width: 66,
                           height: 72,
@@ -232,14 +226,16 @@ class _BookingScreenState extends State<BookingScreen> {
                         label: MaterialLocalizations.of(context)
                             .formatFullDate(date),
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(AppRadii.card),
                           onTap: () => setState(() => _selectedDate = index),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 160),
                             width: 72,
                             decoration: BoxDecoration(
                               color: selected ? _blue : Colors.white,
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.card,
+                              ),
                               border: Border.all(
                                 color: selected
                                     ? _blue
@@ -331,10 +327,10 @@ class _BookingScreenState extends State<BookingScreen> {
                     fillColor: Colors.white,
                     contentPadding: const EdgeInsets.all(16),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(AppRadii.card),
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(AppRadii.card),
                       borderSide: const BorderSide(color: Color(0xFFE8EDF4)),
                     ),
                   ),
@@ -384,7 +380,7 @@ class _BookingScreenState extends State<BookingScreen> {
                       backgroundColor: _blue,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(AppRadii.control),
                       ),
                     ),
                     child: const Text(

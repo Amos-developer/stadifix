@@ -176,7 +176,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 backgroundColor: _blue,
                                 foregroundColor: Colors.white,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(13),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadii.control,
+                                  ),
                                 ),
                               ),
                               child: Text(

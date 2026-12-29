@@ -5,6 +5,7 @@ import '../../../booking/presentation/screens/booking_screen.dart';
 
 import '../../domain/models/professional.dart';
 import '../../../../shared/theme/app_theme.dart';
+import '../../../../shared/widgets/app_page_header.dart';
 
 class ProviderProfileScreen extends StatefulWidget {
   const ProviderProfileScreen({
@@ -175,13 +176,8 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
     final saved = _favorites.contains(provider.name);
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppBar(
-        backgroundColor: AppColors.canvas,
-        surfaceTintColor: Colors.transparent,
-        title: const Text(
-          'Professional Profile',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-        ),
+      appBar: AppPageHeader(
+        title: 'Professional Profile',
         actions: [
           IconButton(
             tooltip: saved ? 'Unsave professional' : 'Save professional',
@@ -202,7 +198,6 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
             onPressed: _share,
             icon: const Icon(Icons.ios_share_rounded, size: 21),
           ),
-          const SizedBox(width: 8),
         ],
       ),
       body: SafeArea(
@@ -215,7 +210,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(AppRadii.feature),
                   child: AspectRatio(
                     aspectRatio: 1.65,
                     child: provider.name == 'James Mwangi'
@@ -274,7 +269,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFE0F8ED),
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(AppRadii.card),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
@@ -339,7 +334,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                   ),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(AppRadii.card),
                     border: Border.all(color: const Color(0xFFE8EDF4)),
                   ),
                   child: Row(
@@ -408,7 +403,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(AppRadii.card),
                     border: Border.all(color: const Color(0xFFE8EDF4)),
                   ),
                   child: Row(
@@ -442,7 +437,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: const Color(0xFFEDF3FA),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadii.control),
                   ),
                   child: const Text(
                     'Demo profile: verification, experience, jobs, ratings and pricing are sample data. Live booking and messaging are not connected.',
@@ -482,7 +477,9 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                           minimumSize: const Size(0, 52),
                           side: const BorderSide(color: _blue),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(
+                              AppRadii.control,
+                            ),
                           ),
                         ),
                       ),
@@ -496,7 +493,9 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                           foregroundColor: Colors.white,
                           minimumSize: const Size(0, 52),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(
+                              AppRadii.control,
+                            ),
                           ),
                         ),
                         child: const Text('Book Now'),

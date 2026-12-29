@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../domain/models/booking_preview.dart';
 import '../../../../shared/theme/app_theme.dart';
+import '../../../../shared/widgets/app_page_header.dart';
 
 class BookingConfirmationScreen extends StatelessWidget {
   const BookingConfirmationScreen({super.key, required this.booking});
@@ -33,7 +34,7 @@ class BookingConfirmationScreen extends StatelessWidget {
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(AppRadii.feature),
       border: Border.all(color: const Color(0xFFEDF0F6)),
       boxShadow: const [
         BoxShadow(
@@ -50,7 +51,7 @@ class BookingConfirmationScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadii.control),
               child: SizedBox(
                 width: 58,
                 height: 62,
@@ -191,16 +192,14 @@ class BookingConfirmationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.canvas,
-    appBar: AppBar(
-      backgroundColor: AppColors.canvas,
-      surfaceTintColor: Colors.transparent,
+    appBar: AppPageHeader(
+      title: 'Booking Confirmation',
       actions: [
         IconButton(
           tooltip: 'Copy booking details',
           onPressed: () => _copy(context),
           icon: const Icon(Icons.ios_share_rounded, size: 21),
         ),
-        const SizedBox(width: 12),
       ],
     ),
     body: SafeArea(
@@ -250,7 +249,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                     backgroundColor: _blue,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppRadii.control),
                     ),
                   ),
                   child: const Text(

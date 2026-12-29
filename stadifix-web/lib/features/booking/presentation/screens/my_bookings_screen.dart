@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/booking_history.dart';
 import '../../../../shared/theme/app_theme.dart';
+import '../../../../shared/widgets/app_page_header.dart';
 
 class MyBookingsScreen extends StatefulWidget {
   const MyBookingsScreen({super.key, this.history, this.onBack});
@@ -156,14 +157,14 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: const Color(0xFFEBEFF5)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadii.control),
             child: SizedBox(
               width: 52,
               height: 60,
@@ -259,7 +260,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(AppRadii.card),
                       ),
                       child: Text(
                         _statusLabel(entry.status),
@@ -319,121 +320,100 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _history,
-    builder: (context, _) {
-      final entries =
-          _history.entries.where((entry) => _isPast(entry) == _past).toList()
-            ..sort(
-              (first, second) => _past
-                  ? second.booking.date.compareTo(first.booking.date)
-                  : first.booking.date.compareTo(second.booking.date),
-            );
-      return Column(
-        children: [
-          SizedBox(
-            height: 58,
-            child: Row(
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColors.canvas,
+    appBar: AppPageHeader(title: 'My Bookings', onBack: widget.onBack),
+    body: ListenableBuilder(
+      listenable: _history,
+      builder: (context, _) {
+        final entries =
+            _history.entries.where((entry) => _isPast(entry) == _past).toList()
+              ..sort(
+                (first, second) => _past
+                    ? second.booking.date.compareTo(first.booking.date)
+                    : first.booking.date.compareTo(second.booking.date),
+              );
+        return Column(
+          children: [
+            Row(
               children: [
-                IconButton(
-                  tooltip: 'Back to Home',
-                  onPressed:
-                      widget.onBack ?? () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
-                ),
-                const Expanded(
-                  child: Text(
-                    'My Bookings',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: _ink,
+                for (final past in [false, true])
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => setState(() => _past = past),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 17),
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              color: _past == past
+                                  ? _blue
+                                  : const Color(0xFFEDF0F6),
+                              width: 2,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          past ? 'Past' : 'Upcoming',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: _past == past ? _blue : _muted,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 48),
               ],
             ),
-          ),
-          Row(
-            children: [
-              for (final past in [false, true])
-                Expanded(
-                  child: InkWell(
-                    onTap: () => setState(() => _past = past),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 17),
-                      decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(
-                            color: _past == past
-                                ? _blue
-                                : const Color(0xFFEDF0F6),
-                            width: 2,
+            Expanded(
+              child: entries.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.event_note_rounded,
+                            size: 48,
+                            color: Color(0xFF9AACBF),
                           ),
-                        ),
-                      ),
-                      child: Text(
-                        past ? 'Past' : 'Upcoming',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: _past == past ? _blue : _muted,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          Expanded(
-            child: entries.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.event_note_rounded,
-                          size: 48,
-                          color: Color(0xFF9AACBF),
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          _past
-                              ? 'No past bookings yet'
-                              : 'No upcoming bookings',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Your local booking previews will appear here.',
-                          style: TextStyle(color: _muted, fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(18),
-                    itemCount: entries.length + 1,
-                    itemBuilder: (context, index) => index == entries.length
-                        ? const Padding(
-                            padding: EdgeInsets.all(8),
-                            child: Text(
-                              'Local previews · Changes are not sent to professionals',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 11, color: _muted),
+                          const SizedBox(height: 14),
+                          Text(
+                            _past
+                                ? 'No past bookings yet'
+                                : 'No upcoming bookings',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
                             ),
-                          )
-                        : _card(entries[index]),
-                  ),
-          ),
-        ],
-      );
-    },
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Your local booking previews will appear here.',
+                            style: TextStyle(color: _muted, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(18),
+                      itemCount: entries.length + 1,
+                      itemBuilder: (context, index) => index == entries.length
+                          ? const Padding(
+                              padding: EdgeInsets.all(8),
+                              child: Text(
+                                'Local previews · Changes are not sent to professionals',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 11, color: _muted),
+                              ),
+                            )
+                          : _card(entries[index]),
+                    ),
+            ),
+          ],
+        );
+      },
+    ),
   );
 }

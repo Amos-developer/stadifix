@@ -24,7 +24,7 @@ class SocialAuthButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadii.control),
     );
     final google = OutlinedButton.icon(
       onPressed: enabled ? () => _showPreview(context, 'Google') : null,
