@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/demo_professionals.dart';
 import '../../domain/models/professional.dart';
 import 'provider_profile_screen.dart';
+import '../../../../shared/theme/app_theme.dart';
 
 enum _Sort { recommended, price, nearest }
 
@@ -23,7 +24,7 @@ class ProviderListScreen extends StatefulWidget {
 }
 
 class _ProviderListScreenState extends State<ProviderListScreen> {
-  static const _blue = Color(0xFF0075FF);
+  static const _blue = AppColors.primary;
   final _search = TextEditingController();
   late final Set<String> _favorites = widget.favorites ?? <String>{};
   _Sort _sort = _Sort.recommended;
@@ -161,7 +162,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                               alignment: const Alignment(0.8, -0.6),
                             )
                           : ColoredBox(
-                              color: const Color(0xFFEAF3FF),
+                              color: AppColors.softBlue,
                               child: Center(
                                 child: Text(
                                   provider.name
@@ -188,14 +189,14 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF13213B),
+                            color: AppColors.navy,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           role,
                           style: const TextStyle(
-                            color: Color(0xFF758096),
+                            color: AppColors.muted,
                             fontSize: 13,
                           ),
                         ),
@@ -219,9 +220,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                               ),
                               TextSpan(
                                 text: ' (${provider.reviews} reviews)',
-                                style: const TextStyle(
-                                  color: Color(0xFF758096),
-                                ),
+                                style: const TextStyle(color: AppColors.muted),
                               ),
                             ],
                           ),
@@ -250,7 +249,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                             : Icons.favorite_border_rounded,
                         color: saved
                             ? const Color(0xFFEF6170)
-                            : const Color(0xFF758096),
+                            : AppColors.muted,
                         size: 22,
                       ),
                     ),
@@ -266,7 +265,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                   const Icon(
                     Icons.location_on_outlined,
                     size: 15,
-                    color: Color(0xFF758096),
+                    color: AppColors.muted,
                   ),
                   const SizedBox(width: 3),
                   Expanded(
@@ -274,7 +273,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                       '${widget.city} · ${provider.distanceKm.toStringAsFixed(0)} km away',
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF758096),
+                        color: AppColors.muted,
                       ),
                     ),
                   ),
@@ -285,14 +284,14 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                           text: 'KSh ${provider.hourlyRate}',
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF13213B),
+                            color: AppColors.navy,
                           ),
                         ),
                         const TextSpan(
                           text: '/hr',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF758096),
+                            color: AppColors.muted,
                           ),
                         ),
                       ],
@@ -312,9 +311,9 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
   Widget build(BuildContext context) {
     final results = _results;
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FD),
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F9FD),
+        backgroundColor: AppColors.canvas,
         surfaceTintColor: Colors.transparent,
         title: Text(
           widget.category ?? 'Service Professionals',
@@ -349,7 +348,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                       ),
                       prefixIcon: const Icon(
                         Icons.search_rounded,
-                        color: Color(0xFF758096),
+                        color: AppColors.muted,
                       ),
                       suffixIcon: _search.text.isEmpty
                           ? null
@@ -414,7 +413,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                           '${results.length} ${results.length == 1 ? 'professional' : 'professionals'} in ${widget.city}',
                           style: const TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF758096),
+                            color: AppColors.muted,
                           ),
                         ),
                       ),
@@ -424,7 +423,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                           fontSize: 10,
                           letterSpacing: 1,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF758096),
+                          color: AppColors.muted,
                         ),
                       ),
                     ],

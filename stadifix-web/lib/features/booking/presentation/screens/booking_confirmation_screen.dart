@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../domain/models/booking_preview.dart';
+import '../../../../shared/theme/app_theme.dart';
 
 class BookingConfirmationScreen extends StatelessWidget {
   const BookingConfirmationScreen({super.key, required this.booking});
 
   final BookingPreview booking;
-  static const _blue = Color(0xFF0075FF);
-  static const _ink = Color(0xFF101B35);
-  static const _muted = Color(0xFF758096);
+  static const _blue = AppColors.primary;
+  static const _ink = AppColors.navy;
+  static const _muted = AppColors.muted;
 
   Widget _row(IconData icon, String text) => Padding(
     padding: const EdgeInsets.only(top: 10),
@@ -60,7 +61,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                         alignment: const Alignment(0.8, -0.6),
                       )
                     : const ColoredBox(
-                        color: Color(0xFFEAF3FF),
+                        color: AppColors.softBlue,
                         child: Icon(
                           Icons.person_outline,
                           color: _blue,
@@ -189,9 +190,9 @@ class BookingConfirmationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFFAFCFF),
+    backgroundColor: AppColors.canvas,
     appBar: AppBar(
-      backgroundColor: const Color(0xFFFAFCFF),
+      backgroundColor: AppColors.canvas,
       surfaceTintColor: Colors.transparent,
       actions: [
         IconButton(
@@ -235,7 +236,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 15,
                   height: 1.5,
-                  color: Color(0xFF57647B),
+                  color: AppColors.muted,
                 ),
               ),
               const SizedBox(height: 24),
@@ -311,7 +312,7 @@ class _SuccessArtwork extends StatelessWidget {
           height: 116,
           decoration: const BoxDecoration(
             shape: BoxShape.circle,
-            color: Color(0xFFEDF6FF),
+            color: AppColors.softBlue,
           ),
         ),
         const Icon(
@@ -332,7 +333,7 @@ class _SuccessArtwork extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              border: Border.all(color: const Color(0xFFFAFCFF), width: 4),
+              border: Border.all(color: AppColors.canvas, width: 4),
               boxShadow: const [
                 BoxShadow(
                   color: Color(0x2525B678),

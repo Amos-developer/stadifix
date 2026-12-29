@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../authentication/presentation/screens/login_screen.dart';
+import '../../../../shared/theme/app_theme.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -13,8 +14,8 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  static const _blue = Color(0xFF0075FF);
-  static const _navy = Color(0xFF060C2D);
+  static const _blue = AppColors.primary;
+  static const _navy = AppColors.navy;
   static const _introDuration = Duration(milliseconds: 3200);
 
   late final AnimationController _intro;
@@ -69,14 +70,7 @@ class _SplashScreenState extends State<SplashScreen>
         fit: StackFit.expand,
         children: [
           const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [_navy, Color(0xFF092C6C), Color(0xFF0067DB)],
-                stops: [0, 0.52, 1],
-              ),
-            ),
+            decoration: BoxDecoration(gradient: AppColors.brandGradient),
           ),
           SafeArea(
             child: LayoutBuilder(
@@ -266,7 +260,7 @@ class _Wordmark extends StatelessWidget {
         ),
         TextSpan(
           text: 'Fix',
-          style: TextStyle(color: Color(0xFF49E0FF)),
+          style: TextStyle(color: AppColors.cyan),
         ),
       ],
     ),

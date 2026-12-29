@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../authentication/presentation/screens/register_screen.dart';
+import '../../../../shared/theme/app_theme.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, this.onComplete});
@@ -14,7 +15,7 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  static const _blue = Color(0xFF0075FF);
+  static const _blue = AppColors.primary;
   static const _slides = [
     (
       title: 'Get Quality\nHome Services',
@@ -64,7 +65,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFF),
+      backgroundColor: AppColors.canvas,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -108,7 +109,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                             height: 1.18,
                                             letterSpacing: -0.7,
                                             fontWeight: FontWeight.w800,
-                                            color: Color(0xFF080D20),
+                                            color: AppColors.navy,
                                           ),
                                         ),
                                         const SizedBox(height: 10),
@@ -117,7 +118,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                           style: const TextStyle(
                                             fontSize: 16,
                                             height: 1.45,
-                                            color: Color(0xFF596276),
+                                            color: AppColors.muted,
                                           ),
                                         ),
                                       ],
@@ -194,7 +195,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         TextButton(
                           onPressed: _complete,
                           style: TextButton.styleFrom(
-                            foregroundColor: const Color(0xFF080D20),
+                            foregroundColor: AppColors.navy,
                             minimumSize: const Size(80, 48),
                           ),
                           child: const Text('Skip'),

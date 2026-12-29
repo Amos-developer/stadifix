@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/booking_history.dart';
+import '../../../../shared/theme/app_theme.dart';
 
 class MyBookingsScreen extends StatefulWidget {
   const MyBookingsScreen({super.key, this.history, this.onBack});
@@ -12,9 +13,9 @@ class MyBookingsScreen extends StatefulWidget {
 }
 
 class _MyBookingsScreenState extends State<MyBookingsScreen> {
-  static const _blue = Color(0xFF0075FF);
-  static const _ink = Color(0xFF14233C);
-  static const _muted = Color(0xFF778297);
+  static const _blue = AppColors.primary;
+  static const _ink = AppColors.navy;
+  static const _muted = AppColors.muted;
   BookingHistory get _history => widget.history ?? BookingHistory.instance;
   bool _past = false;
 
@@ -147,7 +148,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     final statusColor = switch (entry.status) {
       BookingStatus.pending => const Color(0xFFAE7400),
       BookingStatus.confirmed => const Color(0xFF12805A),
-      BookingStatus.completed => const Color(0xFF1263B8),
+      BookingStatus.completed => AppColors.primary,
       BookingStatus.cancelled => const Color(0xFFCF4656),
     };
     return Container(
@@ -173,7 +174,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       alignment: const Alignment(0.8, -0.6),
                     )
                   : ColoredBox(
-                      color: const Color(0xFFEAF3FF),
+                      color: AppColors.softBlue,
                       child: Center(
                         child: Text(
                           provider.name
@@ -224,7 +225,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                         style: const TextStyle(
                           fontSize: 12,
                           height: 1.5,
-                          color: Color(0xFF59677E),
+                          color: AppColors.muted,
                         ),
                       ),
                     ),

@@ -44,6 +44,6 @@ void main() {
     );
     await tester.tap(find.text('Sign In'));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome Back'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
   });
 }

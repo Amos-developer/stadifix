@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../booking/presentation/screens/booking_screen.dart';
 
 import '../../domain/models/professional.dart';
+import '../../../../shared/theme/app_theme.dart';
 
 class ProviderProfileScreen extends StatefulWidget {
   const ProviderProfileScreen({
@@ -22,9 +23,9 @@ class ProviderProfileScreen extends StatefulWidget {
 }
 
 class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
-  static const _blue = Color(0xFF0075FF);
-  static const _ink = Color(0xFF14233C);
-  static const _muted = Color(0xFF778297);
+  static const _blue = AppColors.primary;
+  static const _ink = AppColors.navy;
+  static const _muted = AppColors.muted;
   late final Set<String> _favorites = widget.favorites ?? <String>{};
   String? _selectedService;
 
@@ -173,9 +174,9 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
     final provider = widget.professional;
     final saved = _favorites.contains(provider.name);
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FD),
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F9FD),
+        backgroundColor: AppColors.canvas,
         surfaceTintColor: Colors.transparent,
         title: const Text(
           'Professional Profile',
@@ -369,7 +370,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                   style: const TextStyle(
                     fontSize: 14,
                     height: 1.65,
-                    color: Color(0xFF66748B),
+                    color: AppColors.muted,
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -388,10 +389,10 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                           label: Text(service),
                           selected: _selectedService == service,
                           selectedColor: const Color(0xFFD9EBFF),
-                          backgroundColor: const Color(0xFFEAF3FF),
+                          backgroundColor: AppColors.softBlue,
                           side: BorderSide.none,
                           labelStyle: const TextStyle(
-                            color: Color(0xFF1263B8),
+                            color: AppColors.primary,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),

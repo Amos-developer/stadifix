@@ -4,6 +4,7 @@ import '../../../service_discovery/domain/models/professional.dart';
 import '../../domain/models/booking_preview.dart';
 import '../../data/booking_history.dart';
 import 'booking_confirmation_screen.dart';
+import '../../../../shared/theme/app_theme.dart';
 
 class BookingScreen extends StatefulWidget {
   const BookingScreen({
@@ -22,9 +23,9 @@ class BookingScreen extends StatefulWidget {
 }
 
 class _BookingScreenState extends State<BookingScreen> {
-  static const _blue = Color(0xFF0075FF);
-  static const _ink = Color(0xFF14233C);
-  static const _muted = Color(0xFF778297);
+  static const _blue = AppColors.primary;
+  static const _ink = AppColors.navy;
+  static const _muted = AppColors.muted;
   static const _times = ['9:00 AM', '11:00 AM', '2:00 PM', '4:00 PM'];
   static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   static const _months = [
@@ -105,9 +106,9 @@ class _BookingScreenState extends State<BookingScreen> {
   Widget build(BuildContext context) {
     final provider = widget.professional;
     return Scaffold(
-      backgroundColor: const Color(0xFFFAFCFF),
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFAFCFF),
+        backgroundColor: AppColors.canvas,
         surfaceTintColor: Colors.transparent,
         centerTitle: true,
         title: const Text(
@@ -152,7 +153,7 @@ class _BookingScreenState extends State<BookingScreen> {
                                   alignment: const Alignment(0.8, -0.6),
                                 )
                               : const ColoredBox(
-                                  color: Color(0xFFEAF3FF),
+                                  color: AppColors.softBlue,
                                   child: Icon(
                                     Icons.person_outline_rounded,
                                     color: _blue,
@@ -305,7 +306,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     alignment: Alignment.centerLeft,
                     child: Chip(
                       label: Text(widget.service!),
-                      backgroundColor: const Color(0xFFEAF3FF),
+                      backgroundColor: AppColors.softBlue,
                       side: BorderSide.none,
                     ),
                   ),

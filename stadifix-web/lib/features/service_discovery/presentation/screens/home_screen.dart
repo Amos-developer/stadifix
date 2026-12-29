@@ -7,6 +7,7 @@ import '../../data/demo_professionals.dart';
 import '../../domain/models/professional.dart';
 import 'provider_list_screen.dart';
 import 'provider_profile_screen.dart';
+import '../../../../shared/theme/app_theme.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -16,7 +17,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const _blue = Color(0xFF0075FF);
+  static const _blue = AppColors.primary;
   static const _categories = [
     (name: 'Plumbing', icon: Icons.plumbing_rounded, color: Color(0xFF0877EE)),
     (
@@ -154,7 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
           style: const TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF10172B),
+            color: AppColors.navy,
           ),
         ),
       ),
@@ -163,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: const Text(
           'See All',
           style: TextStyle(
-            color: Color(0xFF0060C9),
+            color: AppColors.primary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -195,7 +196,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     alignment: const Alignment(0.8, -0.6),
                   )
                 : ColoredBox(
-                    color: const Color(0xFFEAF3FF),
+                    color: AppColors.softBlue,
                     child: Center(
                       child: Text(
                         professional.name
@@ -220,7 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Text(
               professional.service,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF7C8290)),
+              style: const TextStyle(fontSize: 13, color: AppColors.muted),
             ),
             const SizedBox(height: 4),
             Text.rich(
@@ -239,7 +240,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   TextSpan(
                     text: '(${professional.reviews} reviews)',
-                    style: const TextStyle(color: Color(0xFF7C8290)),
+                    style: const TextStyle(color: AppColors.muted),
                   ),
                 ],
               ),
@@ -283,7 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF10172B),
+              color: AppColors.navy,
             ),
             items: ['Nairobi', 'Mombasa', 'Kisumu']
                 .map((city) => DropdownMenuItem(value: city, child: Text(city)))
@@ -306,7 +307,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () => setState(() => _tab = 3),
             icon: const CircleAvatar(
               radius: 17,
-              backgroundColor: Color(0xFFEAF3FF),
+              backgroundColor: AppColors.softBlue,
               child: Icon(Icons.person, color: _blue, size: 22),
             ),
           ),
@@ -394,7 +395,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onPressed: _showCategories,
                         style: FilledButton.styleFrom(
                           backgroundColor: Colors.white,
-                          foregroundColor: const Color(0xFF0060C9),
+                          foregroundColor: AppColors.primary,
                           padding: const EdgeInsets.symmetric(horizontal: 18),
                         ),
                         child: const Text(
@@ -497,7 +498,7 @@ class _HomeScreenState extends State<HomeScreen> {
       const Text(
         'Preview data • Profiles and reviews are samples',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 11, color: Color(0xFF7C8290)),
+        style: TextStyle(fontSize: 11, color: AppColors.muted),
       ),
     ],
   );
@@ -553,7 +554,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFFBFCFF),
+    backgroundColor: AppColors.canvas,
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -570,7 +571,7 @@ class _HomeScreenState extends State<HomeScreen> {
       selectedIndex: _tab,
       onDestinationSelected: (tab) => setState(() => _tab = tab),
       backgroundColor: Colors.white,
-      indicatorColor: const Color(0xFFEAF3FF),
+      indicatorColor: AppColors.softBlue,
       destinations: const [
         NavigationDestination(
           icon: Icon(Icons.home_outlined),

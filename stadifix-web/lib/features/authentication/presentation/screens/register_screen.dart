@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../domain/models/register_request.dart';
 import 'login_screen.dart';
+import '../../../../shared/theme/app_theme.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({
@@ -19,7 +20,7 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  static const _blue = Color(0xFF0075FF);
+  static const _blue = AppColors.primary;
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
@@ -77,7 +78,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error = 'Unable to complete the registration preview. Please try again.',
+          () => _error =
+              'Unable to complete the registration preview. Please try again.',
         );
       }
     } finally {
@@ -117,7 +119,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFAFCFF),
+      backgroundColor: AppColors.canvas,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -150,16 +152,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.6,
-                          color: Color(0xFF080D20),
+                          color: AppColors.navy,
                         ),
                       ),
                       const SizedBox(height: 6),
                       const Text(
                         'Try the registration flow. No account will be created.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF73798A),
-                        ),
+                        style: TextStyle(fontSize: 14, color: AppColors.muted),
                       ),
                       const SizedBox(height: 28),
                       if (_registered) ...[
@@ -283,7 +282,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               'I agree to the ',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF73798A),
+                                color: AppColors.muted,
                               ),
                             ),
                             Flexible(
@@ -353,7 +352,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     height: 22,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      semanticsLabel: 'Completing registration preview',
+                                      semanticsLabel:
+                                          'Completing registration preview',
                                     ),
                                   )
                                 : const Text(
@@ -368,7 +368,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF73798A),
+                            color: AppColors.muted,
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -408,7 +408,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 'Already have an account?',
                                 style: TextStyle(
                                   fontSize: 13,
-                                  color: Color(0xFF73798A),
+                                  color: AppColors.muted,
                                 ),
                               ),
                             ),
