@@ -283,8 +283,14 @@ void main() {
     expect(find.text('Dar es Salaam, Kinondoni (Mbezi)'), findsOneWidget);
     await tester.tap(find.byTooltip('Notifications'));
     await tester.pumpAndSettle();
-    expect(find.text('You have no notifications yet.'), findsOneWidget);
-    await tester.tap(find.text('Close'));
+    expect(find.text('Notifications'), findsOneWidget);
+    expect(find.byType(AppPageHeader), findsOneWidget);
+    expect(find.byType(DashboardNavigation), findsOneWidget);
+    expect(find.byKey(const ValueKey('inbox-mark-all-read')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('inbox-mark-all-read')));
+    await tester.pumpAndSettle();
+    expect(find.text('0 unread updates'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     await tester.tap(tab('explore'));
     await tester.pumpAndSettle();

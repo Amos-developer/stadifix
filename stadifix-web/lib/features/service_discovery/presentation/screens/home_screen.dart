@@ -6,6 +6,8 @@ import '../../../../shared/localization/app_language.dart';
 
 import '../../../booking/presentation/screens/my_bookings_screen.dart';
 import '../../../booking/data/booking_history.dart';
+import '../../../notifications/data/notification_inbox.dart';
+import '../../../notifications/presentation/screens/notifications_screen.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
 
 import '../../../authentication/presentation/screens/login_screen.dart';
@@ -64,6 +66,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   ];
 
   final _favorites = <String>{};
+  late final NotificationInbox _notificationInbox;
   ServiceLocation _location = const ServiceLocation();
   LocationStatus _locationStatus = LocationStatus.detecting;
   bool _detecting = false;
@@ -74,6 +77,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _notificationInbox = NotificationInbox(history: BookingHistory.instance);
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _detectLocation(requestPermission: true);
@@ -103,6 +107,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _locationRefresh?.cancel();
+    _notificationInbox.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -528,6 +533,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _selectTab(index);
   }
 
+  void _openNotifications() {
+    _activeNavigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => NotificationsScreen(
+          inbox: _notificationInbox,
+          history: BookingHistory.instance,
+        ),
+      ),
+    );
+  }
+
   void _logout() {
     // End the local dashboard session without leaving it on the back stack.
     // The login screen still honors the user's remember-email preference.
@@ -547,8 +563,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     onBookings: () => _openDashboardDestination(2),
     onSaved: () => _openDashboardDestination(3),
     onLocation: _showLocationOptions,
-    onNotifications: () =>
-        _notice('Notifications', 'You have no notifications yet.'),
+    onNotifications: _openNotifications,
     onMessages: () => _notice(
       'Messages',
       'Messages will be available when your account is connected.',
@@ -560,12 +575,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     0 => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        HomeHeader(
-          location: _location,
-          status: _locationStatus,
-          onLocation: _showLocationOptions,
-          onNotifications: () =>
-              _notice('Notifications', 'You have no notifications yet.'),
+        ListenableBuilder(
+          listenable: _notificationInbox,
+          builder: (context, _) => HomeHeader(
+            location: _location,
+            status: _locationStatus,
+            onLocation: _showLocationOptions,
+            onNotifications: _openNotifications,
+            unreadCount: _notificationInbox.unreadCount,
+          ),
         ),
         Expanded(child: _home()),
       ],
