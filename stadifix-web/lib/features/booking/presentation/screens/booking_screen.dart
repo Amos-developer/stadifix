@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/localization/app_language.dart';
-
-import '../../../service_discovery/domain/models/professional.dart';
-import '../../domain/models/booking_preview.dart';
-import '../../data/booking_history.dart';
-import 'booking_confirmation_screen.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/widgets/app_page_header.dart';
+import '../../../service_discovery/domain/models/professional.dart';
+import '../../data/booking_history.dart';
+import '../../domain/models/booking_preview.dart';
+import '../widgets/booking_widgets.dart';
+import 'booking_confirmation_screen.dart';
 
 class BookingScreen extends StatefulWidget {
   const BookingScreen({
@@ -15,43 +15,28 @@ class BookingScreen extends StatefulWidget {
     required this.professional,
     this.service,
     this.city = 'Tanzania',
+    this.history,
   });
 
   final Professional professional;
   final String? service;
   final String city;
+  final BookingHistory? history;
 
   @override
   State<BookingScreen> createState() => _BookingScreenState();
 }
 
 class _BookingScreenState extends State<BookingScreen> {
-  static const _blue = AppColors.primary;
-  static const _ink = AppColors.navy;
-  static const _muted = AppColors.muted;
-  static const _times = ['9:00 AM', '11:00 AM', '2:00 PM', '4:00 PM'];
-  static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
   final _details = TextEditingController();
-  late final List<DateTime> _dates = List.generate(7, (index) {
-    final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day + index + 1);
-  });
-  int _selectedDate = 0;
-  int _selectedTime = 1;
+  late DateTime _date = firstBookableDate();
+  String _time = bookingSlots[1];
+  late final List<String> _services = {
+    if (widget.service != null) widget.service!,
+    ...widget.professional.services,
+  }.toList();
+  late String _service = _services.first;
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -59,352 +44,260 @@ class _BookingScreenState extends State<BookingScreen> {
     super.dispose();
   }
 
-  void _priceInfo() => showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const LocalizedText('Estimated price'),
-      content: LocalizedText(
-        'KSh ${widget.professional.hourlyRate} is a sample estimate for one hour. Final pricing may depend on the work, duration and materials. This preview does not check live availability or create a booking.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const LocalizedText('Got it'),
-        ),
-      ],
-    ),
-  );
+  Future<void> _pickDate() async {
+    final date = await chooseBookingDate(context, _date);
+    if (date != null && mounted) setState(() => _date = date);
+  }
 
   void _confirm() {
+    if (_submitting) return;
+    if (_date.isBefore(firstBookableDate())) {
+      setState(() => _date = firstBookableDate());
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: LocalizedText('Please review your service date.'),
+        ),
+      );
+      return;
+    }
     FocusScope.of(context).unfocus();
-    final booking = BookingPreview(
-      professional: widget.professional,
-      date: _dates[_selectedDate],
-      time: _times[_selectedTime],
-      service: widget.service ?? widget.professional.service,
-      notes: _details.text.trim(),
-      city: widget.city,
+    setState(() => _submitting = true);
+    final history = widget.history ?? BookingHistory.instance;
+    final entry = history.add(
+      BookingPreview(
+        professional: widget.professional,
+        date: _date,
+        time: _time,
+        service: _service,
+        notes: _details.text.trim(),
+        city: widget.city,
+      ),
     );
-    BookingHistory.instance.add(booking);
-    Navigator.of(context).push(
+    // Replacing the submitted form prevents Back from submitting it twice.
+    Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
-        builder: (_) => BookingConfirmationScreen(booking: booking),
+        builder: (_) =>
+            BookingConfirmationScreen(history: history, bookingId: entry.id),
       ),
     );
   }
 
-  Widget _heading(String title) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
-    child: LocalizedText(
-      title,
-      style: const TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.w800,
-        color: _ink,
-      ),
-    ),
-  );
-
   @override
-  Widget build(BuildContext context) {
-    final provider = widget.professional;
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
-        title: 'Book Service',
-        actions: [
-          IconButton(
-            tooltip: 'Booking information',
-            onPressed: _priceInfo,
-            icon: const Icon(Icons.info_outline_rounded, size: 22),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(AppRadii.card),
-                    border: Border.all(color: const Color(0xFFEDF0F5)),
-                  ),
-                  child: Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(AppRadii.control),
-                        child: SizedBox(
-                          width: 66,
-                          height: 72,
-                          child: provider.name == 'James Mwangi'
-                              ? Image.asset(
-                                  'assets/images/home_professional.png',
-                                  fit: BoxFit.cover,
-                                  alignment: const Alignment(0.8, -0.6),
-                                )
-                              : const ColoredBox(
-                                  color: AppColors.softBlue,
-                                  child: Icon(
-                                    Icons.person_outline_rounded,
-                                    color: _blue,
-                                    size: 36,
-                                  ),
-                                ),
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColors.canvas,
+    appBar: const AppPageHeader(title: 'Book Service'),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: ListView(
+          key: const PageStorageKey('booking-form-scroll'),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          children: [
+            BookingPanel(
+              child: BookingProviderIdentity(
+                professional: widget.professional,
+                service: widget.professional.service,
+              ),
+            ),
+            const BookingSectionTitle('Service Details'),
+            BookingPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: _service,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: context.tr('Select service'),
+                      border: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(AppRadii.control),
                         ),
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            LocalizedText(
-                              provider.name,
-                              style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                                color: _ink,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            LocalizedText(
-                              provider.role,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: _muted,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text.rich(
-                              TextSpan(
-                                children: [
-                                  const TextSpan(
-                                    text: '★ ',
-                                    style: TextStyle(
-                                      color: Color(0xFFFFB514),
-                                      fontSize: 18,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: '${provider.rating} ',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: _ink,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: '(${provider.reviews} reviews)',
-                                    style: const TextStyle(color: _muted),
-                                  ),
-                                ],
-                              ),
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ],
+                    ),
+                    items: [
+                      for (final service in _services)
+                        DropdownMenuItem(
+                          value: service,
+                          child: LocalizedText(service),
                         ),
-                      ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 28),
-                _heading('Select Date & Time'),
-                SizedBox(
-                  height: 84,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _dates.length,
-                    separatorBuilder: (_, index) => const SizedBox(width: 10),
-                    itemBuilder: (context, index) {
-                      final date = _dates[index];
-                      final selected = index == _selectedDate;
-                      return Semantics(
-                        selected: selected,
-                        button: true,
-                        label: MaterialLocalizations.of(context)
-                            .formatFullDate(date),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(AppRadii.card),
-                          onTap: () => setState(() => _selectedDate = index),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 160),
-                            width: 72,
-                            decoration: BoxDecoration(
-                              color: selected ? _blue : Colors.white,
-                              borderRadius: BorderRadius.circular(
-                                AppRadii.card,
-                              ),
-                              border: Border.all(
-                                color: selected
-                                    ? _blue
-                                    : const Color(0xFFE8EDF4),
-                              ),
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                LocalizedText(
-                                  _weekdays[date.weekday - 1],
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: selected ? Colors.white : _muted,
-                                  ),
-                                ),
-                                const SizedBox(height: 7),
-                                LocalizedText(
-                                  '${_months[date.month - 1]} ${date.day}',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: selected ? Colors.white : _ink,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
+                    onChanged: (value) {
+                      if (value != null) setState(() => _service = value);
                     },
                   ),
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: List.generate(
-                    _times.length,
-                    (index) => ChoiceChip(
-                      label: LocalizedText(_times[index]),
-                      selected: _selectedTime == index,
-                      showCheckmark: false,
-                      selectedColor: _blue,
-                      backgroundColor: Colors.white,
-                      side: BorderSide(
-                        color: _selectedTime == index
-                            ? _blue
-                            : const Color(0xFFE8EDF4),
-                      ),
-                      labelStyle: TextStyle(
-                        color: _selectedTime == index ? Colors.white : _ink,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      onSelected: (_) => setState(() => _selectedTime = index),
-                    ),
+                  const SizedBox(height: 10),
+                  BookingInfoRow(
+                    icon: Icons.location_on_outlined,
+                    label: 'Service location',
+                    value: widget.city,
                   ),
-                ),
-                const SizedBox(height: 28),
-                _heading('Service Details'),
-                if (widget.service != null) ...[
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Chip(
-                      label: LocalizedText(widget.service!),
-                      backgroundColor: AppColors.softBlue,
-                      side: BorderSide.none,
+                ],
+              ),
+            ),
+            const BookingSectionTitle('Schedule'),
+            BookingPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const LocalizedText(
+                    'Select Date',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.navy,
                     ),
                   ),
                   const SizedBox(height: 8),
-                ],
-                TextField(
-                  controller: _details,
-                  minLines: 4,
-                  maxLines: 6,
-                  maxLength: 1000,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    labelText: 'Describe your service needs (optional)',
-                    alignLabelWithHint: true,
-                    hintText: 'e.g. Fix leaking sink, install new tap, etc.',
-                    hintStyle: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF9AA2B1),
+                  OutlinedButton(
+                    key: const ValueKey('booking-date-picker'),
+                    onPressed: _pickDate,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.all(12),
+                      foregroundColor: AppColors.navy,
+                      side: const BorderSide(color: AppColors.outline),
+                      shape: AppRadii.controlShape,
                     ),
-                    labelStyle: const TextStyle(fontSize: 13, color: _muted),
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.all(16),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.card),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.card),
-                      borderSide: const BorderSide(color: Color(0xFFE8EDF4)),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    const Expanded(
-                      child: LocalizedText(
-                        'Estimated Price',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: _ink,
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.calendar_month_outlined,
+                          size: 22,
+                          color: AppColors.primary,
                         ),
-                      ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            MaterialLocalizations.of(context)
+                                .formatFullDate(_date),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.primary,
+                        ),
+                      ],
                     ),
-                    LocalizedText(
-                      'KSh ${provider.hourlyRate}',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: _ink,
-                      ),
+                  ),
+                  const SizedBox(height: 16),
+                  const LocalizedText(
+                    'Select Time',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.navy,
                     ),
-                    IconButton(
-                      tooltip: 'About estimated price',
-                      onPressed: _priceInfo,
-                      icon: const Icon(
-                        Icons.info_outline,
-                        size: 19,
-                        color: _blue,
-                      ),
-                    ),
-                  ],
-                ),
-                const LocalizedText(
-                  'Based on one hour of service. Final price may vary.',
-                  style: TextStyle(fontSize: 12, color: _muted),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  height: 52,
-                  child: FilledButton(
-                    onPressed: _confirm,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _blue,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadii.control),
-                      ),
-                    ),
-                    child: const LocalizedText(
-                      'Confirm Booking',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final time in bookingSlots)
+                        ChoiceChip(
+                          label: Text(time),
+                          selected: _time == time,
+                          selectedColor: AppColors.primary,
+                          backgroundColor: AppColors.surface,
+                          showCheckmark: false,
+                          shape: AppRadii.controlShape,
+                          side: BorderSide(
+                            color: _time == time
+                                ? AppColors.primary
+                                : AppColors.outline,
+                          ),
+                          labelStyle: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: _time == time
+                                ? Colors.white
+                                : AppColors.navy,
+                          ),
+                          onSelected: (_) => setState(() => _time = time),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  const LocalizedText(
+                    'Sample availability',
+                    style: TextStyle(fontSize: 12, color: AppColors.muted),
+                  ),
+                ],
+              ),
+            ),
+            const BookingSectionTitle('Service notes'),
+            BookingPanel(
+              child: TextField(
+                controller: _details,
+                minLines: 3,
+                maxLines: 5,
+                maxLength: 1000,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: context.tr(
+                    'Describe your service needs (optional)',
+                  ),
+                  alignLabelWithHint: true,
+                  hintText: context.tr('Describe the work you need done'),
+                  border: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(AppRadii.control),
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
-                const LocalizedText(
-                  'Demo availability · No booking or payment will be made',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 11, color: _muted),
-                ),
-              ],
+              ),
             ),
-          ),
+            const BookingSectionTitle('Estimated Price'),
+            BookingPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'KSh ${widget.professional.hourlyRate}',
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const LocalizedText(
+                    'Based on one hour of service. Final price may vary.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.muted,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: _submitting ? null : _confirm,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 52),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 14,
+                  horizontal: 16,
+                ),
+                backgroundColor: AppColors.primary,
+                shape: AppRadii.controlShape,
+              ),
+              child: const LocalizedText(
+                'Confirm Booking',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const BookingPreviewNotice(),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }

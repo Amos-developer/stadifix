@@ -1,10 +1,28 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/localization/app_language.dart';
-
-import '../../data/booking_history.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/widgets/app_page_header.dart';
+import '../../data/booking_history.dart';
+import '../widgets/booking_widgets.dart';
+import 'booking_details_screen.dart';
+
+enum _BookingFilter {
+  upcoming('Upcoming', 'No upcoming bookings', Icons.calendar_month_outlined),
+  completed('Completed', 'No completed bookings', Icons.task_alt_rounded),
+  cancelled('Cancelled', 'No cancelled bookings', Icons.event_busy_outlined);
+
+  const _BookingFilter(this.label, this.emptyLabel, this.icon);
+  final String label;
+  final String emptyLabel;
+  final IconData icon;
+
+  bool matches(BookingEntry entry) => switch (this) {
+    upcoming => entry.status.isActive,
+    completed => entry.status == BookingStatus.completed,
+    cancelled => entry.status == BookingStatus.cancelled,
+  };
+}
 
 class MyBookingsScreen extends StatefulWidget {
   const MyBookingsScreen({super.key, this.history, this.onBack});
@@ -16,309 +34,14 @@ class MyBookingsScreen extends StatefulWidget {
 }
 
 class _MyBookingsScreenState extends State<MyBookingsScreen> {
-  static const _blue = AppColors.primary;
-  static const _ink = AppColors.navy;
-  static const _muted = AppColors.muted;
   BookingHistory get _history => widget.history ?? BookingHistory.instance;
-  bool _past = false;
+  _BookingFilter _filter = _BookingFilter.upcoming;
 
-  bool _isPast(BookingEntry entry) {
-    final now = DateTime.now();
-    return entry.status == BookingStatus.completed ||
-        entry.status == BookingStatus.cancelled ||
-        entry.booking.date.isBefore(DateTime(now.year, now.month, now.day));
-  }
-
-  Future<void> _cancel(BookingEntry entry) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const LocalizedText('Cancel this booking?'),
-        content: LocalizedText(
-          'Cancel your local booking preview with ${entry.booking.professional.name}? No professional will be notified.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const LocalizedText('Keep Booking'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const LocalizedText(
-              'Cancel Booking',
-              style: TextStyle(color: Color(0xFFCF4656)),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true && mounted) _history.cancel(entry.id);
-  }
-
-  Future<void> _reschedule(BookingEntry entry) async {
-    final now = DateTime.now();
-    final first = DateTime(now.year, now.month, now.day + 1);
-    final date = await showDatePicker(
-      context: context,
-      initialDate: entry.booking.date.isBefore(first)
-          ? first
-          : entry.booking.date,
-      firstDate: first,
-      lastDate: DateTime(now.year + 2, now.month, now.day),
-    );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: const TimeOfDay(hour: 11, minute: 0),
-    );
-    if (time == null || !mounted) return;
-    _history.reschedule(
-      entry.id,
-      date,
-      MaterialLocalizations.of(context).formatTimeOfDay(time),
-    );
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: LocalizedText('Booking preview rescheduled.')),
-    );
-  }
-
-  void _details(BookingEntry entry) {
-    final booking = entry.booking;
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const LocalizedText(
-                'Booking Details',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 18),
-              LocalizedText(
-                booking.professional.name,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 10),
-              LocalizedText('${booking.service} · ${booking.city}'),
-              const SizedBox(height: 10),
-              LocalizedText(
-                '${MaterialLocalizations.of(context).formatFullDate(booking.date)} · ${booking.time}',
-              ),
-              const SizedBox(height: 10),
-              LocalizedText('Status: ${_statusLabel(entry.status)}'),
-              const SizedBox(height: 10),
-              LocalizedText(
-                'Estimated price: KSh ${booking.professional.hourlyRate}',
-              ),
-              if (booking.notes.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                LocalizedText(booking.notes),
-              ],
-              const SizedBox(height: 20),
-              const LocalizedText(
-                'Local preview only. No appointment or payment has been submitted.',
-                style: TextStyle(fontSize: 12, color: _muted),
-              ),
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: () => Navigator.pop(context),
-                child: const LocalizedText('Done'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _statusLabel(BookingStatus status) => switch (status) {
-    BookingStatus.pending => 'Pending',
-    BookingStatus.confirmed => 'Confirmed',
-    BookingStatus.completed => 'Completed',
-    BookingStatus.cancelled => 'Cancelled',
-  };
-
-  Widget _card(BookingEntry entry) {
-    final booking = entry.booking;
-    final provider = booking.professional;
-    final statusColor = switch (entry.status) {
-      BookingStatus.pending => const Color(0xFFAE7400),
-      BookingStatus.confirmed => const Color(0xFF12805A),
-      BookingStatus.completed => AppColors.primary,
-      BookingStatus.cancelled => const Color(0xFFCF4656),
-    };
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppRadii.card),
-        border: Border.all(color: const Color(0xFFEBEFF5)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadii.control),
-            child: SizedBox(
-              width: 52,
-              height: 60,
-              child: provider.name == 'James Mwangi'
-                  ? Image.asset(
-                      'assets/images/home_professional.png',
-                      fit: BoxFit.cover,
-                      alignment: const Alignment(0.8, -0.6),
-                    )
-                  : ColoredBox(
-                      color: AppColors.softBlue,
-                      child: Center(
-                        child: LocalizedText(
-                          provider.name
-                              .split(' ')
-                              .map((part) => part[0])
-                              .join(),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 18,
-                            color: _blue,
-                          ),
-                        ),
-                      ),
-                    ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                LocalizedText(
-                  provider.name,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: _ink,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                LocalizedText(
-                  provider.role,
-                  style: const TextStyle(color: _muted, fontSize: 12),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.calendar_today_outlined,
-                      size: 15,
-                      color: _muted,
-                    ),
-                    const SizedBox(width: 7),
-                    Expanded(
-                      child: LocalizedText(
-                        '${MaterialLocalizations.of(context).formatMediumDate(booking.date)} · ${booking.time}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.5,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 16,
-                          color: _muted,
-                        ),
-                        const SizedBox(width: 5),
-                        LocalizedText(
-                          booking.city,
-                          style: const TextStyle(fontSize: 12, color: _muted),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(AppRadii.card),
-                      ),
-                      child: LocalizedText(
-                        _statusLabel(entry.status),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: statusColor,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (!_isPast(entry) &&
-                        entry.status == BookingStatus.pending) ...[
-                      OutlinedButton(
-                        onPressed: () => _reschedule(entry),
-                        child: const LocalizedText('Reschedule'),
-                      ),
-                      OutlinedButton(
-                        onPressed: () => _cancel(entry),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFFCF4656),
-                        ),
-                        child: const LocalizedText('Cancel'),
-                      ),
-                    ] else ...[
-                      OutlinedButton(
-                        onPressed: () => _details(entry),
-                        child: const LocalizedText('View Details'),
-                      ),
-                      if (!_isPast(entry))
-                        OutlinedButton(
-                          onPressed: () => ScaffoldMessenger.of(context)
-                              .showSnackBar(
-                                const SnackBar(
-                                  content: LocalizedText(
-                                    'Messaging is not connected yet.',
-                                  ),
-                                ),
-                              ),
-                          child: const LocalizedText('Message'),
-                        ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
+  void _open(BookingEntry entry) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            BookingDetailsScreen(history: _history, bookingId: entry.id),
       ),
     );
   }
@@ -327,97 +50,281 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.canvas,
     appBar: AppPageHeader(title: 'My Bookings', onBack: widget.onBack),
-    body: ListenableBuilder(
-      listenable: _history,
-      builder: (context, _) {
-        final entries =
-            _history.entries.where((entry) => _isPast(entry) == _past).toList()
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: ListenableBuilder(
+          listenable: _history,
+          builder: (context, _) {
+            final all = _history.entries;
+            final entries = all.where(_filter.matches).toList()
               ..sort(
-                (first, second) => _past
-                    ? second.booking.date.compareTo(first.booking.date)
-                    : first.booking.date.compareTo(second.booking.date),
+                (a, b) => _filter == _BookingFilter.upcoming
+                    ? a.booking.date.compareTo(b.booking.date)
+                    : b.booking.date.compareTo(a.booking.date),
               );
-        return Column(
-          children: [
-            Row(
+            return Column(
               children: [
-                for (final past in [false, true])
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => setState(() => _past = past),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 17),
-                        decoration: BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(
-                              color: _past == past
-                                  ? _blue
-                                  : const Color(0xFFEDF0F6),
-                              width: 2,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  child: BookingPanel(
+                    padding: const EdgeInsets.all(5),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final filter in _BookingFilter.values)
+                            Expanded(
+                              child: _FilterTile(
+                                key: ValueKey('booking-filter-${filter.name}'),
+                                label: filter.label,
+                                count: all.where(filter.matches).length,
+                                selected: filter == _filter,
+                                onTap: () => setState(() => _filter = filter),
+                              ),
                             ),
-                          ),
-                        ),
-                        child: LocalizedText(
-                          past ? 'Past' : 'Upcoming',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: _past == past ? _blue : _muted,
-                          ),
-                        ),
+                        ],
                       ),
                     ),
                   ),
-              ],
-            ),
-            Expanded(
-              child: entries.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.event_note_rounded,
-                            size: 48,
-                            color: Color(0xFF9AACBF),
-                          ),
-                          const SizedBox(height: 14),
-                          LocalizedText(
-                            _past
-                                ? 'No past bookings yet'
-                                : 'No upcoming bookings',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
+                ),
+                Expanded(
+                  child: ListView(
+                    key: PageStorageKey('booking-list-${_filter.name}'),
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                    children: [
+                      if (entries.isEmpty)
+                        _EmptyBookings(filter: _filter)
+                      else
+                        for (final entry in entries)
+                          Padding(
+                            key: ValueKey('booking-${entry.id}'),
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _BookingCard(
+                              entry: entry,
+                              onOpen: () => _open(entry),
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          const LocalizedText(
-                            'Your local booking previews will appear here.',
-                            style: TextStyle(color: _muted, fontSize: 12),
-                          ),
-                        ],
+                      const SizedBox(height: 8),
+                      const LocalizedText(
+                        'Local booking previews. Changes are not sent to professionals.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.muted,
+                          height: 1.4,
+                        ),
                       ),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(18),
-                      itemCount: entries.length + 1,
-                      itemBuilder: (context, index) => index == entries.length
-                          ? const Padding(
-                              padding: EdgeInsets.all(8),
-                              child: LocalizedText(
-                                'Local previews · Changes are not sent to professionals',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 11, color: _muted),
-                              ),
-                            )
-                          : _card(entries[index]),
-                    ),
-            ),
-          ],
-        );
-      },
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
     ),
+  );
+}
+
+class _FilterTile extends StatelessWidget {
+  const _FilterTile({
+    super.key,
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: Material(
+      color: selected ? AppColors.primary : Colors.transparent,
+      borderRadius: BorderRadius.circular(AppRadii.control),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 10),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? Colors.white : AppColors.navy,
+                ),
+              ),
+              const SizedBox(height: 3),
+              LocalizedText(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: selected ? Colors.white : AppColors.muted,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _EmptyBookings extends StatelessWidget {
+  const _EmptyBookings({required this.filter});
+  final _BookingFilter filter;
+
+  @override
+  Widget build(BuildContext context) => BookingPanel(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
+      child: Column(
+        children: [
+          CircleAvatar(
+            radius: 32,
+            backgroundColor: AppColors.softBlue,
+            child: Icon(filter.icon, size: 34, color: AppColors.primary),
+          ),
+          const SizedBox(height: 14),
+          LocalizedText(
+            filter.emptyLabel,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 18,
+              color: AppColors.navy,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const LocalizedText(
+            'Your local booking previews will appear here.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.4),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _BookingCard extends StatelessWidget {
+  const _BookingCard({required this.entry, required this.onOpen});
+  final BookingEntry entry;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final booking = entry.booking;
+    return BookingPanel(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              Text(
+                entry.reference,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.muted,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              BookingStatusChip(status: entry.status),
+            ],
+          ),
+          const SizedBox(height: 12),
+          BookingProviderIdentity(
+            professional: booking.professional,
+            service: booking.service,
+          ),
+          const Divider(height: 22, color: Color(0xFFE9EEF6)),
+          _CardLine(
+            icon: Icons.calendar_today_outlined,
+            text:
+                '${MaterialLocalizations.of(context).formatMediumDate(booking.date)}  ·  ${booking.time}',
+          ),
+          const SizedBox(height: 8),
+          _CardLine(icon: Icons.location_on_outlined, text: booking.city),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Expanded(
+                child: LocalizedText(
+                  'Estimated Price',
+                  style: TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+              ),
+              Flexible(
+                child: Text(
+                  bookingEstimate(booking),
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: AppColors.navy,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: onOpen,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 44),
+              foregroundColor: AppColors.primary,
+              side: const BorderSide(color: AppColors.outline),
+              shape: AppRadii.controlShape,
+            ),
+            child: const LocalizedText(
+              'View Details',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CardLine extends StatelessWidget {
+  const _CardLine({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, color: AppColors.primary, size: 17),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          text,
+          style: const TextStyle(
+            fontSize: 13,
+            color: AppColors.muted,
+            height: 1.4,
+          ),
+        ),
+      ),
+    ],
   );
 }
