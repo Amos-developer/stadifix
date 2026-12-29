@@ -85,4 +85,28 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('Registration is scrollable on a compact phone', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(1.3)),
+            child: const RegisterScreen(),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Create Account'), findsOneWidget);
+    await tester.ensureVisible(find.text('Sign Up'));
+    expect(find.text('Sign Up').hitTestable(), findsOneWidget);
+    await tester.ensureVisible(find.text('Apple'));
+    expect(find.text('Apple').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

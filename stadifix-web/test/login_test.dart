@@ -1,7 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stadifix_web/features/authentication/presentation/screens/login_screen.dart';
+import 'package:stadifix_web/features/authentication/data/repositories/remembered_login_store.dart';
 import 'package:stadifix_web/shared/theme/app_theme.dart';
+
+class FakeRememberedLoginStore extends RememberedLoginStore {
+  String? email;
+
+  @override
+  Future<String?> readEmail() async => email;
+
+  @override
+  Future<void> saveEmail(String? email) async {
+    this.email = email?.trim();
+  }
+}
 
 void main() {
   test('The app uses the shared StadiFix color scheme', () {
@@ -13,7 +26,10 @@ void main() {
 
   testWidgets('Login opens homepage without credentials', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const LoginScreen()),
+      MaterialApp(
+        theme: AppTheme.light,
+        home: LoginScreen(rememberedLogin: FakeRememberedLoginStore()),
+      ),
     );
 
     expect(find.text('Sign in'), findsOneWidget);
@@ -31,7 +47,10 @@ void main() {
 
   testWidgets('Login links to registration', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const LoginScreen()),
+      MaterialApp(
+        theme: AppTheme.light,
+        home: LoginScreen(rememberedLogin: FakeRememberedLoginStore()),
+      ),
     );
     await tester.ensureVisible(find.text('Sign Up'));
     await tester.tap(find.text('Sign Up'));
@@ -43,7 +62,10 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const LoginScreen()),
+      MaterialApp(
+        theme: AppTheme.light,
+        home: LoginScreen(rememberedLogin: FakeRememberedLoginStore()),
+      ),
     );
     final password = find.byType(TextField).at(1);
     expect(tester.widget<TextField>(password).obscureText, isTrue);
@@ -71,7 +93,7 @@ void main() {
           builder: (context) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: TextScaler.linear(1.3)),
-            child: const LoginScreen(),
+            child: LoginScreen(rememberedLogin: FakeRememberedLoginStore()),
           ),
         ),
       ),
@@ -80,5 +102,83 @@ void main() {
     await tester.ensureVisible(find.text('Sign In'));
     expect(find.text('Sign In').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Remember email is opt-in, restored, and cleared on opt-out', (
+    tester,
+  ) async {
+    final store = FakeRememberedLoginStore();
+    Future<void> showLogin() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: LoginScreen(rememberedLogin: store),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await showLogin();
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      isFalse,
+    );
+    await tester.enterText(find.byType(TextField).first, 'amos@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'preview-password');
+    await tester.ensureVisible(find.byType(CheckboxListTile));
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Sign In'));
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+    expect(store.email, 'amos@example.com');
+
+    await showLogin();
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+      'amos@example.com',
+    );
+    expect(
+      tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text,
+      isEmpty,
+    );
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      isTrue,
+    );
+    await tester.ensureVisible(find.byType(CheckboxListTile));
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Sign In'));
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+    expect(store.email, isNull);
+  });
+
+  testWidgets('Social buttons explicitly indicate preview authentication', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: LoginScreen(rememberedLogin: FakeRememberedLoginStore()),
+      ),
+    );
+    await tester.ensureVisible(find.text('Google'));
+    await tester.tap(find.text('Google'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Google authentication is not connected yet.'),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('Apple'));
+    await tester.tap(find.text('Apple'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Apple authentication is not connected yet.'),
+      findsOneWidget,
+    );
+    expect(find.text('Sign in'), findsOneWidget);
   });
 }
