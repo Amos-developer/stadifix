@@ -178,7 +178,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = widget.professional;
-    final saved = _favorites.contains(provider.name);
+    final saved = _favorites.contains(provider.favoriteKey);
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppPageHeader(
@@ -188,9 +188,9 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
             tooltip: saved ? 'Unsave professional' : 'Save professional',
             onPressed: () => setState(() {
               if (saved) {
-                _favorites.remove(provider.name);
+                _favorites.remove(provider.favoriteKey);
               } else {
-                _favorites.add(provider.name);
+                _favorites.add(provider.favoriteKey);
               }
             }),
             icon: Icon(

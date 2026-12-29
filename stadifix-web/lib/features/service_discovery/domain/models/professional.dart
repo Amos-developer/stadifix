@@ -21,6 +21,10 @@ class Professional {
   final int completedJobs;
   final bool isVerified;
 
+  /// Separate demo profiles that happen to share a name. When the backend
+  /// is connected this can be replaced by the professional's server ID.
+  String get favoriteKey => '$name|$service';
+
   String get role => service == 'Plumbing' ? 'Plumber' : '$service specialist';
 
   List<String> get services => switch (service) {

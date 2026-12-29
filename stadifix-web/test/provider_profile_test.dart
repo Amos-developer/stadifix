@@ -27,7 +27,7 @@ void main() {
     );
     await tester.tap(find.byTooltip('Save professional'));
     await tester.pump();
-    expect(favorites, contains('James Mwangi'));
+    expect(favorites, contains('James Mwangi|Plumbing'));
     await tester.scrollUntilVisible(find.text('Pipe Repair'), 200);
     await tester.tap(find.text('Pipe Repair'));
     await tester.pump();

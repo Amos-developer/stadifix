@@ -19,8 +19,8 @@ import '../widgets/dashboard_navigation.dart';
 import '../widgets/service_carousel.dart';
 import 'provider_list_screen.dart';
 import 'provider_profile_screen.dart';
+import 'saved_professionals_screen.dart';
 import '../../../../shared/theme/app_theme.dart';
-import '../../../../shared/widgets/app_page_header.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -337,7 +337,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   );
 
   Widget _professionalCard(Professional professional) {
-    final favorite = _favorites.contains(professional.name);
+    final favorite = _favorites.contains(professional.favoriteKey);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 0,
@@ -418,9 +418,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               : 'Save ${professional.name}',
           onPressed: () => setState(() {
             if (favorite) {
-              _favorites.remove(professional.name);
+              _favorites.remove(professional.favoriteKey);
             } else {
-              _favorites.add(professional.name);
+              _favorites.add(professional.favoriteKey);
             }
           }),
           icon: Icon(
@@ -512,62 +512,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ],
   );
 
-  Widget _savedPage() {
-    final saved = _professionals
-        .where((professional) => _favorites.contains(professional.name))
-        .toList();
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
-        title: 'Saved professionals',
-        onBack: () => _selectTab(0),
-      ),
-      body: ListView(
-        key: const PageStorageKey('saved-scroll'),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-        children: [
-          if (saved.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadii.card),
-                border: Border.all(color: const Color(0xFFE5EAF2)),
-              ),
-              child: Column(
-                children: [
-                  const Icon(
-                    Icons.bookmark_border_rounded,
-                    size: 48,
-                    color: AppColors.primary,
-                  ),
-                  const SizedBox(height: 12),
-                  const LocalizedText(
-                    'No saved professionals yet',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 8),
-                  const LocalizedText(
-                    'Save a professional you would like to contact later.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: () => _selectTab(1),
-                    child: const LocalizedText('Explore services'),
-                  ),
-                ],
-              ),
-            )
-          else
-            ...saved.map(_professionalCard),
-        ],
-      ),
-    );
-  }
+  Widget _savedPage() => SavedProfessionalsScreen(
+    professionals: _professionals
+        .where((professional) => _favorites.contains(professional.favoriteKey))
+        .toList(),
+    onBack: () => _selectTab(0),
+    onExplore: () => _openDashboardDestination(1),
+    onOpen: _showProfessional,
+    onRemove: (professional) =>
+        setState(() => _favorites.remove(professional.favoriteKey)),
+  );
 
-  void _openProfileDestination(int index) {
+  void _openDashboardDestination(int index) {
     _navigators[index].currentState?.popUntil((route) => route.isFirst);
     _selectTab(index);
   }
@@ -588,8 +544,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ? _location.displayName
         : 'Tap to select your region',
     onBack: () => _selectTab(0),
-    onBookings: () => _openProfileDestination(2),
-    onSaved: () => _openProfileDestination(3),
+    onBookings: () => _openDashboardDestination(2),
+    onSaved: () => _openDashboardDestination(3),
     onLocation: _showLocationOptions,
     onNotifications: () =>
         _notice('Notifications', 'You have no notifications yet.'),

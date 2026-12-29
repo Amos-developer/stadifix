@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stadifix_web/features/service_discovery/data/demo_professionals.dart';
+import 'package:stadifix_web/features/service_discovery/presentation/screens/saved_professionals_screen.dart';
 import 'package:stadifix_web/features/booking/data/booking_history.dart';
 import 'package:stadifix_web/features/service_discovery/presentation/screens/home_screen.dart';
 import 'package:stadifix_web/features/service_discovery/domain/models/service_location.dart';
@@ -195,6 +197,78 @@ void main() {
       expect(find.byType(DashboardNavigation), findsNothing);
     },
   );
+
+  testWidgets(
+    'Saved separates same-name profiles and restores the empty state',
+    (tester) async {
+      phone(tester);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: HomeScreen(locationService: FakeLocationService()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(tab('saved'));
+      await tester.pumpAndSettle();
+      expect(find.text('No saved professionals yet'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('saved-empty-explore')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Grace Wanjiku');
+      await tester.pumpAndSettle();
+      final save = find.byTooltip('Save Grace Wanjiku').first;
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      await tester.tap(tab('saved'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 saved professional'), findsOneWidget);
+      expect(find.text('Grace Wanjiku'), findsOneWidget);
+      expect(find.byType(AppPageHeader), findsOneWidget);
+      expect(find.byType(DashboardNavigation), findsOneWidget);
+      await tester.tap(find.byTooltip('Remove from saved: Grace Wanjiku'));
+      await tester.pumpAndSettle();
+      expect(find.text('No saved professionals yet'), findsOneWidget);
+      await tester.tap(tab('profile'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('profile-saved-count')),
+          matching: find.text('0'),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('Saved cards support a narrow phone with larger text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(1.3)),
+            child: SavedProfessionalsScreen(
+              professionals: demoProfessionals.take(3).toList(),
+              onBack: () {},
+              onExplore: () {},
+              onOpen: (_) {},
+              onRemove: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('3 saved professionals'), findsOneWidget);
+    expect(find.text('Grace Wanjiku'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Detected service area reaches the provider preview', (
     tester,

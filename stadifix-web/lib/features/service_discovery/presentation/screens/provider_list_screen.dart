@@ -55,7 +55,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
               (widget.category == null || item.service == widget.category) &&
               '${item.name} ${item.service}'.toLowerCase().contains(query) &&
               (!_topRated || item.rating >= 4.8) &&
-              (!_savedOnly || _favorites.contains(item.name)),
+              (!_savedOnly || _favorites.contains(item.favoriteKey)),
         )
         .toList();
     results.sort(
@@ -132,7 +132,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
   }
 
   Widget _card(Professional provider) {
-    final saved = _favorites.contains(provider.name);
+    final saved = _favorites.contains(provider.favoriteKey);
     final role = provider.service == 'Plumbing'
         ? 'Plumber'
         : '${provider.service} specialist';
@@ -248,9 +248,9 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                           : 'Save ${provider.name}',
                       onPressed: () => setState(() {
                         if (saved) {
-                          _favorites.remove(provider.name);
+                          _favorites.remove(provider.favoriteKey);
                         } else {
-                          _favorites.add(provider.name);
+                          _favorites.add(provider.favoriteKey);
                         }
                       }),
                       icon: Icon(
