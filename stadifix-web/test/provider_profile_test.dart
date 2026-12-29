@@ -39,9 +39,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Message'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Messaging is coming soon. No message has been sent.'),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('chat-message-input')), findsOneWidget);
+    expect(find.text('Local chat preview · not delivered'), findsOneWidget);
   });
 }

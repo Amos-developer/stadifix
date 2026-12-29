@@ -5,6 +5,7 @@ import '../../../../shared/localization/app_language.dart';
 import 'package:flutter/services.dart';
 
 import '../../../booking/presentation/screens/booking_screen.dart';
+import '../../../messaging/presentation/screens/chat_screen.dart';
 
 import '../../domain/models/professional.dart';
 import '../../../../shared/theme/app_theme.dart';
@@ -33,72 +34,13 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
   late final Set<String> _favorites = widget.favorites ?? <String>{};
   String? _selectedService;
 
-  void _preview(bool booking) {
-    if (booking) {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => BookingScreen(
-            professional: widget.professional,
-            service: _selectedService,
-            city: widget.city,
-          ),
-        ),
-      );
-      return;
-    }
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Icon(
-                booking
-                    ? Icons.calendar_month_rounded
-                    : Icons.chat_bubble_outline_rounded,
-                color: _blue,
-                size: 40,
-              ),
-              const SizedBox(height: 16),
-              LocalizedText(
-                booking
-                    ? 'Book ${widget.professional.name}'
-                    : 'Message ${widget.professional.name}',
-                style: const TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.w800,
-                  color: _ink,
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (booking) ...[
-                LocalizedText(_selectedService ?? widget.professional.service),
-                const SizedBox(height: 8),
-                LocalizedText(
-                  'From KSh ${widget.professional.hourlyRate}/hr',
-                  style: const TextStyle(
-                    color: _blue,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-              LocalizedText(
-                booking
-                    ? 'Booking is coming soon. No appointment has been created.'
-                    : 'Messaging is coming soon. No message has been sent.',
-              ),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: () => Navigator.pop(context),
-                child: const LocalizedText('Got it'),
-              ),
-            ],
-          ),
+  void _openBooking() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BookingScreen(
+          professional: widget.professional,
+          service: _selectedService,
+          city: widget.city,
         ),
       ),
     );
@@ -471,7 +413,8 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => _preview(false),
+                        onPressed: () =>
+                            openProfessionalChat(context, widget.professional),
                         icon: const Icon(
                           Icons.chat_bubble_outline_rounded,
                           size: 18,
@@ -492,7 +435,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: FilledButton(
-                        onPressed: () => _preview(true),
+                        onPressed: _openBooking,
                         style: FilledButton.styleFrom(
                           backgroundColor: _blue,
                           foregroundColor: Colors.white,

@@ -7,6 +7,9 @@ import '../../../../shared/localization/app_language.dart';
 import '../../../booking/presentation/screens/my_bookings_screen.dart';
 import '../../../booking/data/booking_history.dart';
 import '../../../notifications/data/notification_inbox.dart';
+import '../../../messaging/data/messaging_store.dart';
+import '../../../messaging/presentation/messaging_scope.dart';
+import '../../../messaging/presentation/screens/conversations_screen.dart';
 import '../../../notifications/presentation/screens/notifications_screen.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
 
@@ -67,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   final _favorites = <String>{};
   late final NotificationInbox _notificationInbox;
+  late final MessagingStore _messaging;
   ServiceLocation _location = const ServiceLocation();
   LocationStatus _locationStatus = LocationStatus.detecting;
   bool _detecting = false;
@@ -78,6 +82,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     _notificationInbox = NotificationInbox(history: BookingHistory.instance);
+    _messaging = MessagingStore(inbox: _notificationInbox);
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _detectLocation(requestPermission: true);
@@ -107,6 +112,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _locationRefresh?.cancel();
+    _messaging.dispose();
     _notificationInbox.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -234,22 +240,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   List<Professional> get _professionals => demoProfessionals;
-
-  void _notice(String title, String message) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: LocalizedText(title),
-        content: LocalizedText(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const LocalizedText('Close'),
-          ),
-        ],
-      ),
-    );
-  }
 
   Future<void> _showProfessional(Professional professional) async {
     await _activeNavigator.push(
@@ -544,6 +534,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  void _openMessages() {
+    _activeNavigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => ConversationsScreen(store: _messaging),
+      ),
+    );
+  }
+
   void _logout() {
     // End the local dashboard session without leaving it on the back stack.
     // The login screen still honors the user's remember-email preference.
@@ -564,10 +562,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     onSaved: () => _openDashboardDestination(3),
     onLocation: _showLocationOptions,
     onNotifications: _openNotifications,
-    onMessages: () => _notice(
-      'Messages',
-      'Messages will be available when your account is connected.',
-    ),
+    onMessages: _openMessages,
     onLogout: _logout,
   );
 
@@ -619,25 +614,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.canvas,
-    body: SafeArea(
-      bottom: false,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: IndexedStack(
-            index: _tab,
-            children: [
-              for (var index = 0; index < 5; index++) _tabNavigator(index),
-            ],
+  Widget build(BuildContext context) => MessagingScope(
+    store: _messaging,
+    child: Scaffold(
+      backgroundColor: AppColors.canvas,
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: IndexedStack(
+              index: _tab,
+              children: [
+                for (var index = 0; index < 5; index++) _tabNavigator(index),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-    bottomNavigationBar: DashboardNavigation(
-      selectedIndex: _tab,
-      onSelected: _selectTab,
+      bottomNavigationBar: DashboardNavigation(
+        selectedIndex: _tab,
+        onSelected: _selectTab,
+      ),
     ),
   );
 }

@@ -270,6 +270,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'Profile Messages opens the conversation list and chat with fixed footer',
+    (tester) async {
+      phone(tester);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: HomeScreen(locationService: FakeLocationService()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(tab('profile'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Messages'),
+        160,
+        scrollable: find.descendant(
+          of: find.byKey(const PageStorageKey('profile-scroll')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.tap(find.text('Messages'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('conversation-search')), findsOneWidget);
+      expect(find.byType(DashboardNavigation), findsOneWidget);
+      await tester.tap(find.text('James Mwangi'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('chat-message-input')), findsOneWidget);
+      expect(find.byType(DashboardNavigation), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('chat-message-input')),
+        'Local test message',
+      );
+      await tester.tap(find.byKey(const ValueKey('chat-send')));
+      await tester.pumpAndSettle();
+      expect(find.text('Local test message'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Local test message'), findsOneWidget);
+    },
+  );
+
   testWidgets('Detected service area reaches the provider preview', (
     tester,
   ) async {
