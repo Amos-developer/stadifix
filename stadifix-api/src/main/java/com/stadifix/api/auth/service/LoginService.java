@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Locale;
+import java.util.Optional;
 
 @Service
 public class LoginService {
@@ -25,6 +26,8 @@ public class LoginService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtEncoder jwtEncoder;
+    private final LoginAttemptLimiter attemptLimiter;
+    private final String dummyPasswordHash;
     private final long expirationMinutes;
     private final String issuer;
 
@@ -32,6 +35,7 @@ public class LoginService {
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             JwtEncoder jwtEncoder,
+            LoginAttemptLimiter attemptLimiter,
             @Value("${stadifix.jwt.access-token-minutes}")
             long expirationMinutes,
             @Value("${stadifix.jwt.issuer}") String issuer
@@ -39,6 +43,8 @@ public class LoginService {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtEncoder = jwtEncoder;
+        this.attemptLimiter = attemptLimiter;
+        this.dummyPasswordHash = passwordEncoder.encode(java.util.UUID.randomUUID().toString());
         this.expirationMinutes = expirationMinutes;
         this.issuer = issuer;
     }
@@ -49,20 +55,15 @@ public class LoginService {
                 .trim()
                 .toLowerCase(Locale.ROOT);
 
-        if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw invalidCredentials();
-        }
-
-        AppUser user = userRepository
-                .findByEmailIgnoreCase(email)
-                .orElseThrow(this::invalidCredentials);
-
-        if (!passwordEncoder.matches(
-                request.password(),
-                user.getPasswordHash()
-        )) {
-            throw invalidCredentials();
-        }
+        AppUser user = attemptLimiter.authenticate(email, () -> {
+            if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
+                return Optional.empty();
+            }
+            Optional<AppUser> candidate = userRepository.findByEmailIgnoreCase(email);
+            // Verify an equivalent hash for unknown accounts to avoid an obvious timing difference.
+            String hash = candidate.map(AppUser::getPasswordHash).orElse(dummyPasswordHash);
+            return passwordEncoder.matches(request.password(), hash) ? candidate : Optional.empty();
+        }).orElseThrow(this::invalidCredentials);
 
         Instant now = Instant.now();
 

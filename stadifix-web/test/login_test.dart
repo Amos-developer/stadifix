@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:stadifix_web/features/authentication/data/repositories/auth_repository.dart';
+import 'package:stadifix_web/features/authentication/domain/models/auth_session.dart';
 
 import 'support/fake_auth_repository.dart';
 
@@ -218,4 +220,65 @@ void main() {
     );
     expect(find.text('Sign in'), findsOneWidget);
   });
+
+  testWidgets('server cooldown disables login, counts down, and unlocks', (
+    tester,
+  ) async {
+    final repository = RateLimitedLoginRepository();
+    var now = DateTime(2026, 12, 31);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LoginScreen(
+          repository: repository,
+          rememberedLogin: FakeRememberedLoginStore(),
+          now: () => now,
+        ),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('login-email')),
+      'test@example.test',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('login-password')),
+      'wrong',
+    );
+    final submit = find.byKey(const ValueKey('login-submit'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    expect(repository.attempts, 1);
+    expect(find.text('Sign-in temporarily locked'), findsOneWidget);
+    expect(find.text('05:00'), findsOneWidget);
+    expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+    expect(find.byType(AuthenticatedWorkspace), findsNothing);
+
+    now = now.add(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('04:59'), findsOneWidget);
+
+    now = now.add(const Duration(seconds: 299));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const ValueKey('login-lockout')), findsNothing);
+    expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}
+
+class RateLimitedLoginRepository extends AuthRepository {
+  int attempts = 0;
+
+  @override
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+  }) async {
+    attempts++;
+    throw const AuthException(
+      'Too many attempts. Please try again later.',
+      statusCode: 429,
+      retryAfterSeconds: 300,
+    );
+  }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../shared/localization/app_language.dart';
@@ -16,10 +18,12 @@ class LoginScreen extends StatefulWidget {
     this.rememberedLogin = const RememberedLoginStore(),
     this.repository = const AuthRepository(),
     this.initialEmail = '',
+    this.now,
   });
   final RememberedLoginStore rememberedLogin;
   final AuthRepository repository;
   final String initialEmail;
+  final DateTime Function()? now;
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -32,6 +36,128 @@ class _LoginScreenState extends State<LoginScreen> {
       _rememberChanged = false,
       _submitting = false;
   String? _error;
+  DateTime? _lockedUntil;
+  Timer? _cooldownTimer;
+  int _remainingSeconds = 0;
+
+  DateTime _now() => widget.now?.call() ?? DateTime.now();
+  bool get _locked => _remainingSeconds > 0;
+  bool get _disabled => _submitting || _locked;
+
+  int _secondsUntilUnlock() {
+    final until = _lockedUntil;
+    if (until == null) return 0;
+    final milliseconds = until.difference(_now()).inMilliseconds;
+    return milliseconds <= 0 ? 0 : (milliseconds + 999) ~/ 1000;
+  }
+
+  void _startCooldown(int seconds) {
+    _cooldownTimer?.cancel();
+    setState(() {
+      _error = null;
+      _lockedUntil = _now().add(Duration(seconds: seconds));
+      _remainingSeconds = seconds;
+      _password.clear();
+    });
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final remaining = _secondsUntilUnlock();
+      if (remaining != _remainingSeconds) {
+        setState(() => _remainingSeconds = remaining);
+      }
+      if (remaining == 0) {
+        _cooldownTimer?.cancel();
+        _lockedUntil = null;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: LocalizedText('You can try signing in again.'),
+          ),
+        );
+      }
+    });
+  }
+
+  String get _countdown {
+    final minutes = (_remainingSeconds ~/ 60).toString().padLeft(2, '0');
+    final seconds = (_remainingSeconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  Widget _lockoutNotice(BuildContext context) => Container(
+    key: const ValueKey('login-lockout'),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: AppColors.primary.withValues(alpha: .07),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: AppColors.primary.withValues(alpha: .25)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(
+              Icons.lock_clock_outlined,
+              color: AppColors.primary,
+              size: 22,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: const LocalizedText(
+                  'Sign-in temporarily locked',
+                  style: TextStyle(
+                    color: AppColors.navy,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const LocalizedText(
+          'Too many failed attempts. For your security, please wait before trying again.',
+          style: TextStyle(color: AppColors.muted, fontSize: 13),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            const Expanded(
+              child: LocalizedText(
+                'Try again in',
+                style: TextStyle(
+                  color: AppColors.navy,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Text(
+              _countdown,
+              key: const ValueKey('login-countdown'),
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: LinearProgressIndicator(
+            value: (_remainingSeconds / 300).clamp(0.0, 1.0).toDouble(),
+            color: AppColors.primary,
+            backgroundColor: AppColors.primary.withValues(alpha: .12),
+            minHeight: 4,
+          ),
+        ),
+      ],
+    ),
+  );
 
   @override
   void initState() {
@@ -45,7 +171,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final email = await widget.rememberedLogin.readEmail();
       if (!mounted ||
           _rememberChanged ||
-          _submitting ||
+          _disabled ||
           email == null ||
           email.isEmpty) {
         return;
@@ -62,13 +188,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
     _email.dispose();
     _password.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (_submitting || !_form.currentState!.validate()) return;
+    if (_disabled || !_form.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _submitting = true;
@@ -120,7 +247,14 @@ class _LoginScreenState extends State<LoginScreen> {
         (_) => false,
       );
     } on AuthException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        final seconds = error.retryAfterSeconds;
+        if (error.statusCode == 429 && seconds != null && seconds > 0) {
+          _startCooldown(seconds);
+        } else {
+          setState(() => _error = error.message);
+        }
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'Unable to sign in. Please try again.');
@@ -153,7 +287,7 @@ class _LoginScreenState extends State<LoginScreen> {
             TextFormField(
               key: const ValueKey('login-email'),
               controller: _email,
-              enabled: !_submitting,
+              enabled: !_disabled,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               autofillHints: const [
@@ -169,7 +303,7 @@ class _LoginScreenState extends State<LoginScreen> {
             TextFormField(
               key: const ValueKey('login-password'),
               controller: _password,
-              enabled: !_submitting,
+              enabled: !_disabled,
               obscureText: _obscurePassword,
               autocorrect: false,
               enableSuggestions: false,
@@ -184,8 +318,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   tooltip: context.tr(
                     _obscurePassword ? 'Show password' : 'Hide password',
                   ),
-                  onPressed: () =>
-                      setState(() => _obscurePassword = !_obscurePassword),
+                  onPressed: _disabled
+                      ? null
+                      : () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
                   icon: Icon(
                     _obscurePassword
                         ? Icons.visibility_outlined
@@ -231,6 +368,7 @@ class _LoginScreenState extends State<LoginScreen> {
               activeColor: AppColors.primary,
               dense: true,
             ),
+            if (_locked) _lockoutNotice(context),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -245,7 +383,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 14),
             FilledButton(
               key: const ValueKey('login-submit'),
-              onPressed: _submitting ? null : _submit,
+              onPressed: _disabled ? null : _submit,
               style: authPrimaryButtonStyle(),
               child: _submitting
                   ? const SizedBox.square(
@@ -255,10 +393,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         semanticsLabel: 'Signing in',
                       ),
                     )
-                  : const LocalizedText('Sign In'),
+                  : LocalizedText(_locked ? 'Please wait' : 'Sign In'),
             ),
             const SizedBox(height: 16),
-            SocialAuthButtons(enabled: !_submitting),
+            SocialAuthButtons(enabled: !_disabled),
             const SizedBox(height: 4),
             AuthPageLink(
               prompt: "Don't have an account?",

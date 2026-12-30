@@ -8,9 +8,10 @@ import '../../domain/models/auth_session.dart';
 import '../../domain/models/register_request.dart';
 
 class AuthException implements Exception {
-  const AuthException(this.message, {this.statusCode});
+  const AuthException(this.message, {this.statusCode, this.retryAfterSeconds});
   final String message;
   final int? statusCode;
+  final int? retryAfterSeconds;
 }
 
 /// Only authentication uses the API for this phase; other features stay local.
@@ -85,7 +86,27 @@ class AuthRepository {
     throw const AuthException('Unexpected response from the server.');
   }
 
-  Never _fail(http.Response response, {bool registering = false}) {
+  int _loginRetryAfter(http.Response response) {
+    // Flutter web may not be allowed to read Retry-After across origins.
+    final header = int.tryParse(response.headers['retry-after'] ?? '');
+    if (header != null && header > 0 && header <= 86400) return header;
+    try {
+      final body = jsonDecode(response.body);
+      if (body is Map<String, dynamic>) {
+        final seconds = body['retryAfterSeconds'];
+        if (seconds is int && seconds > 0 && seconds <= 86400) return seconds;
+      }
+    } on FormatException {
+      // A gateway may return a non-JSON 429. Use the configured cooldown.
+    }
+    return 300;
+  }
+
+  Never _fail(
+    http.Response response, {
+    bool registering = false,
+    bool signingIn = false,
+  }) {
     final status = response.statusCode;
     final message = switch (status) {
       400 =>
@@ -98,7 +119,13 @@ class AuthRepository {
       429 => 'Too many attempts. Please try again later.',
       _ => 'The server could not complete your request. Please try again.',
     };
-    throw AuthException(message, statusCode: status);
+    throw AuthException(
+      message,
+      statusCode: status,
+      retryAfterSeconds: signingIn && status == 429
+          ? _loginRetryAfter(response)
+          : null,
+    );
   }
 
   Future<void> register(RegisterRequest request) async {
@@ -135,7 +162,7 @@ class AuthRepository {
       '/api/v1/auth/login',
       json: {'email': email.trim().toLowerCase(), 'password': password},
     );
-    if (response.statusCode != 200) _fail(response);
+    if (response.statusCode != 200) _fail(response, signingIn: true);
     final json = _object(response);
     final token = json['accessToken'];
     final expires = json['expiresInSeconds'];
