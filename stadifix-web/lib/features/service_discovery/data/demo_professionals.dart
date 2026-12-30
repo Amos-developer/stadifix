@@ -6,7 +6,7 @@ const demoProfessionals = [
     service: 'Plumbing',
     rating: 4.7,
     reviews: 85,
-    hourlyRate: 600,
+    hourlyRate: 12000,
     distanceKm: 3,
   ),
   Professional(
@@ -14,7 +14,7 @@ const demoProfessionals = [
     service: 'Plumbing',
     rating: 4.6,
     reviews: 64,
-    hourlyRate: 450,
+    hourlyRate: 9000,
     distanceKm: 5,
   ),
   Professional(

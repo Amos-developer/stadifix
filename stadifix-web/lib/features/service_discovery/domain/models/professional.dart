@@ -4,7 +4,7 @@ class Professional {
     required this.service,
     required this.rating,
     required this.reviews,
-    this.hourlyRate = 500,
+    this.hourlyRate = 10000,
     this.distanceKm = 2,
     this.yearsExperience = 5,
     this.completedJobs = 500,

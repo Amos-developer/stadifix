@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/formatting/money.dart';
+
 import '../../../../shared/localization/app_language.dart';
 
 import '../../data/demo_professionals.dart';
@@ -291,7 +293,7 @@ class _ProviderListScreenState extends State<ProviderListScreen> {
                     TextSpan(
                       children: [
                         TextSpan(
-                          text: 'KSh ${provider.hourlyRate}',
+                          text: formatTzs(provider.hourlyRate),
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             color: AppColors.navy,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/formatting/money.dart';
+
 import '../../../../shared/localization/app_language.dart';
 
 import 'package:flutter/services.dart';
@@ -51,7 +53,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
   void _share() {
     final professional = widget.professional;
     final summary =
-        '${professional.name} — ${professional.role} on StadiFix\n${widget.city} · KSh ${professional.hourlyRate}/hr\nSample profile — live booking is not available yet.';
+        '${professional.name} — ${professional.role} on StadiFix\n${widget.city} · ${formatTzs(professional.hourlyRate)}/hr\nSample profile — live booking is not available yet.';
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -376,7 +378,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                               style: TextStyle(color: _muted, fontSize: 12),
                             ),
                             LocalizedText(
-                              'KSh ${provider.hourlyRate}/hr',
+                              '${formatTzs(provider.hourlyRate)}/hr',
                               style: const TextStyle(
                                 color: _ink,
                                 fontSize: 20,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/formatting/money.dart';
+
 import '../../../../shared/localization/app_language.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/widgets/app_page_header.dart';
@@ -257,7 +259,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'KSh ${widget.professional.hourlyRate}',
+                    formatTzs(widget.professional.hourlyRate),
                     style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w800,

@@ -8,6 +8,9 @@ import '../../../reviews/data/review_store.dart';
 import '../../../reviews/presentation/review_scope.dart';
 import '../../../reviews/presentation/screens/review_entry_screen.dart';
 import '../widgets/booking_widgets.dart';
+import '../../../payments/data/payment_store.dart';
+import '../../../payments/presentation/payment_scope.dart';
+import '../../../payments/presentation/screens/payment_checkout_screen.dart';
 import 'booking_details_screen.dart';
 
 enum _BookingFilter {
@@ -61,6 +64,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           builder: (context, _) {
             final all = _history.entries;
             final reviewStore = ReviewScope.maybeOf(context, history: _history);
+            final paymentStore = PaymentScope.maybeOf(
+              context,
+              history: _history,
+            );
             final entries = all.where(_filter.matches).toList()
               ..sort(
                 (a, b) => _filter == _BookingFilter.upcoming
@@ -108,6 +115,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                               entry: entry,
                               onOpen: () => _open(entry),
                               reviewStore: reviewStore,
+                              paymentStore: paymentStore,
                             ),
                           ),
                       const SizedBox(height: 8),
@@ -229,10 +237,12 @@ class _BookingCard extends StatelessWidget {
     required this.entry,
     required this.onOpen,
     this.reviewStore,
+    this.paymentStore,
   });
   final BookingEntry entry;
   final VoidCallback onOpen;
   final ReviewStore? reviewStore;
+  final PaymentStore? paymentStore;
 
   @override
   Widget build(BuildContext context) {
@@ -308,6 +318,11 @@ class _BookingCard extends StatelessWidget {
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
           ),
+          if (entry.status == BookingStatus.completed &&
+              paymentStore != null) ...[
+            const SizedBox(height: 8),
+            PaymentBookingAction(store: paymentStore!, bookingId: entry.id),
+          ],
           if (entry.status == BookingStatus.completed &&
               reviewStore != null) ...[
             const SizedBox(height: 8),
