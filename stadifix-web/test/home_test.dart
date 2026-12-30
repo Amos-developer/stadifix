@@ -40,6 +40,52 @@ void main() {
 
   Finder tab(String name) => find.byKey(ValueKey('dashboard-tab-$name'));
 
+  testWidgets(
+    'Account editor updates the profile and keeps dashboard navigation',
+    (tester) async {
+      phone(tester);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: HomeScreen(
+            locationService: FakeLocationService(),
+            initialEmail: 'preview@example.com',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(tab('profile'));
+      await tester.pumpAndSettle();
+      expect(find.text('preview@example.com'), findsOneWidget);
+      final profileList = find.descendant(
+        of: find.byKey(const PageStorageKey('profile-scroll')),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Edit profile'),
+        160,
+        scrollable: profileList,
+      );
+      await tester.tap(find.text('Edit profile'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardNavigation), findsOneWidget);
+      expect(find.byType(AppPageHeader), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('account-name')),
+        'Amos Developer',
+      );
+      await tester.ensureVisible(find.text('Save changes'));
+      await tester.tap(find.text('Save changes'));
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const PageStorageKey('profile-scroll')),
+        const Offset(0, 600),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Amos Developer'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Home has a fixed location header, carousel and five tabs', (
     tester,
   ) async {

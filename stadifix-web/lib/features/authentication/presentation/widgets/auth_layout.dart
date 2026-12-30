@@ -34,7 +34,7 @@ class AuthLayout extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, viewport) {
               final scale = MediaQuery.textScalerOf(context).scale(1);
-              final headerHeight =
+              final preferredHeaderHeight =
                   math.max(
                     compact ? 170.0 : 188.0,
                     math.min(
@@ -43,6 +43,38 @@ class AuthLayout extends StatelessWidget {
                     ),
                   ) +
                   math.max(0.0, scale - 1) * 125;
+              // Keep long translated recovery titles readable on narrow phones.
+              final textWidth = math.max(
+                1.0,
+                math.min(480.0, viewport.maxWidth) - 48,
+              );
+              double measuredHeight(String value, TextStyle style) {
+                final painter = TextPainter(
+                  text: TextSpan(text: context.tr(value), style: style),
+                  textDirection: Directionality.of(context),
+                  textScaler: MediaQuery.textScalerOf(context),
+                )..layout(maxWidth: textWidth);
+                final height = painter.height;
+                painter.dispose();
+                return height;
+              }
+
+              final headerHeight = math.max(
+                preferredHeaderHeight,
+                100 +
+                    measuredHeight(
+                      title,
+                      const TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
+                      ),
+                    ) +
+                    measuredHeight(
+                      subtitle,
+                      const TextStyle(fontSize: 14, height: 1.35),
+                    ),
+              );
               return SingleChildScrollView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,

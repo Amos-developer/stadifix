@@ -12,6 +12,7 @@ import '../../../messaging/presentation/messaging_scope.dart';
 import '../../../messaging/presentation/screens/conversations_screen.dart';
 import '../../../notifications/presentation/screens/notifications_screen.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
+import '../../../profile/data/account_store.dart';
 
 import '../../../authentication/presentation/screens/login_screen.dart';
 import '../../data/demo_professionals.dart';
@@ -31,9 +32,11 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     this.locationService = const DeviceLocationService(),
+    this.initialEmail = '',
   });
 
   final LocationService locationService;
+  final String initialEmail;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -71,6 +74,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _favorites = <String>{};
   late final NotificationInbox _notificationInbox;
   late final MessagingStore _messaging;
+  late final AccountStore _account;
   ServiceLocation _location = const ServiceLocation();
   LocationStatus _locationStatus = LocationStatus.detecting;
   bool _detecting = false;
@@ -83,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     _notificationInbox = NotificationInbox(history: BookingHistory.instance);
     _messaging = MessagingStore(inbox: _notificationInbox);
+    _account = AccountStore(initialEmail: widget.initialEmail);
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _detectLocation(requestPermission: true);
@@ -113,6 +118,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     _locationRefresh?.cancel();
     _messaging.dispose();
+    _account.dispose();
     _notificationInbox.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -552,6 +558,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _profilePage() => ProfileScreen(
+    account: _account,
+    location: _location,
     history: BookingHistory.instance,
     savedCount: _favorites.length,
     serviceLocation: _location.hasArea

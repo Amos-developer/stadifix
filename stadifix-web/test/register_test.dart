@@ -79,6 +79,15 @@ void main() {
     await tester.ensureVisible(find.text('Sign Up'));
     await tester.tap(find.text('Sign Up'));
     await tester.pumpAndSettle();
+    expect(repository.submitted, isNull);
+    expect(find.text('Verify email'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('verification-input')),
+      '246810',
+    );
+    await tester.ensureVisible(find.text('Verify code'));
+    await tester.tap(find.text('Verify code'));
+    await tester.pumpAndSettle();
     expect(repository.submitted?.role, UserRole.customer);
     expect(
       find.text('Registration preview complete. No account was created.'),

@@ -7,6 +7,7 @@ import '../../domain/models/register_request.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/social_auth_buttons.dart';
 import 'login_screen.dart';
+import 'verification_screen.dart';
 import '../../../../shared/theme/app_theme.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -66,6 +67,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _submitting = true);
     try {
+      final email = _email.text.trim();
+      final verified = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => VerificationScreen(email: email)),
+      );
+      if (!mounted || verified != true) return;
       await widget.repository.register(
         RegisterRequest(
           fullName: _name.text,
