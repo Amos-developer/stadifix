@@ -28,7 +28,11 @@ class RegisterRequest {
   };
   static String? validateName(String? value) {
     final name = value?.trim() ?? '';
-    return name.length < 2 || name.length > 120
+    return name.length < 2 ||
+            name.length > 120 ||
+            name.codeUnits.any(
+              (unit) => unit < 32 || (unit >= 127 && unit <= 159),
+            )
         ? 'Enter a name between 2 and 120 characters.'
         : null;
   }
@@ -39,6 +43,46 @@ class RegisterRequest {
             !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)
         ? 'Enter a valid email address.'
         : null;
+  }
+
+  // Keep the login validator unchanged; registration also checks dot/label rules.
+  static String? validateRegistrationEmail(String? value) {
+    final basicError = validateEmail(value);
+    if (basicError != null) return basicError;
+    final parts = value!.trim().split('@');
+    final local = parts.first;
+    final labels = parts.last.split('.');
+    if (local.length > 64 ||
+        local.startsWith('.') ||
+        local.endsWith('.') ||
+        local.contains('..') ||
+        !RegExp(r"^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~.-]+$").hasMatch(local) ||
+        labels.any(
+          (label) =>
+              label.isEmpty ||
+              label.length > 63 ||
+              label.startsWith('-') ||
+              label.endsWith('-') ||
+              !RegExp(r'^[a-zA-Z0-9-]+$').hasMatch(label),
+        )) {
+      return 'Enter a valid email address.';
+    }
+    return null;
+  }
+
+  static String? validateNationalPhoneNumber(String? digits) =>
+      RegExp(r'^[67][0-9]{8}$').hasMatch(digits ?? '')
+      ? null
+      : 'Enter 9 digits starting with 6 or 7.';
+
+  static String? validatePasswordConfirmation(
+    String? confirmation,
+    String password,
+  ) {
+    if (confirmation == null || confirmation.isEmpty) {
+      return 'Confirm your password.';
+    }
+    return confirmation == password ? null : 'Passwords do not match.';
   }
 
   static String? normalizePhoneNumber(String? input) {

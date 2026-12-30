@@ -32,6 +32,13 @@ public class AuthService {
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
 
+        String name = request.fullName().trim();
+        if (name.length() < 2 || name.length() > 120 ||
+                name.chars().anyMatch(Character::isISOControl)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Enter a name between 2 and 120 characters");
+        }
+
         String email = request.email()
                 .trim()
                 .toLowerCase(Locale.ROOT);
@@ -60,7 +67,7 @@ public class AuthService {
                 passwordEncoder.encode(request.password());
 
         AppUser user = new AppUser(
-                request.fullName().trim(),
+                name,
                 email,
                 phoneNumber,
                 hashedPassword,

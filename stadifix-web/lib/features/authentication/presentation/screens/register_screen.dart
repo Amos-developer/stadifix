@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../shared/localization/app_language.dart';
 
@@ -30,8 +31,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _email = TextEditingController();
   final _phone = TextEditingController();
   final _password = TextEditingController();
+  final _confirmPassword = TextEditingController();
+  final _confirmationKey = GlobalKey<FormFieldState<String>>();
+  static final _phoneFormatter = TextInputFormatter.withFunction((
+    oldValue,
+    newValue,
+  ) {
+    // Allow up to nine national digits, without silently truncating pasted input.
+    if (RegExp(r'^[0-9]{0,9}$').hasMatch(newValue.text)) return newValue;
+    final normalized = RegisterRequest.normalizePhoneNumber(newValue.text);
+    if (normalized == null) return oldValue;
+    final national = normalized.substring(4);
+    return TextEditingValue(
+      text: national,
+      selection: TextSelection.collapsed(offset: national.length),
+    );
+  });
   UserRole _role = UserRole.customer;
   bool _obscurePassword = true;
+  bool _obscureConfirmation = true;
   bool _acceptedTerms = false;
   bool _showTermsError = false;
   bool _submitting = false;
@@ -44,6 +62,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _email.dispose();
     _phone.dispose();
     _password.dispose();
+    _confirmPassword.dispose();
     super.dispose();
   }
 
@@ -77,13 +96,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         RegisterRequest(
           fullName: _name.text,
           email: _email.text,
-          phoneNumber: _phone.text,
+          phoneNumber: '+255${_phone.text}',
           password: _password.text,
           role: _role,
         ),
       );
       if (!mounted) return;
       _password.clear();
+      _confirmPassword.clear();
       setState(() => _registered = true);
     } on AuthException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -149,46 +169,80 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ] else ...[
               TextFormField(
+                key: const ValueKey('register-name'),
                 controller: _name,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 enabled: !_submitting,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.name],
                 validator: (value) =>
                     context.trNullable(RegisterRequest.validateName(value)),
-                decoration: authFieldDecoration(context.tr('Full Name')),
+                decoration: authFieldDecoration(context.tr('Full Name'))
+                    .copyWith(errorMaxLines: 3),
               ),
               const SizedBox(height: 10),
               TextFormField(
+                key: const ValueKey('register-email'),
                 controller: _email,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 enabled: !_submitting,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autocorrect: false,
                 autofillHints: const [AutofillHints.email],
-                validator: (value) =>
-                    context.trNullable(RegisterRequest.validateEmail(value)),
-                decoration: authFieldDecoration(context.tr('Email')),
+                validator: (value) => context.trNullable(
+                  RegisterRequest.validateRegistrationEmail(value),
+                ),
+                decoration: authFieldDecoration(context.tr('Email'))
+                    .copyWith(errorMaxLines: 3),
               ),
               const SizedBox(height: 10),
               TextFormField(
                 key: const ValueKey('register-phone'),
                 controller: _phone,
+                inputFormatters: [_phoneFormatter],
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 enabled: !_submitting,
-                keyboardType: TextInputType.phone,
+                keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.telephoneNumber],
+                autofillHints: const [AutofillHints.telephoneNumberNational],
                 validator: (value) => context.trNullable(
-                  RegisterRequest.validatePhoneNumber(value),
+                  RegisterRequest.validateNationalPhoneNumber(value),
                 ),
-                decoration: authFieldDecoration(
-                  context.tr('Phone number'),
-                  hint: '07XX XXX XXX / +255',
-                ),
+                decoration:
+                    authFieldDecoration(
+                      context.tr('Phone number'),
+                      hint: '712 345 678',
+                    ).copyWith(
+                      floatingLabelBehavior: FloatingLabelBehavior.always,
+                      prefixIconConstraints: const BoxConstraints(
+                        minHeight: 48,
+                      ),
+                      prefixIcon: const Padding(
+                        padding: EdgeInsetsDirectional.only(start: 16, end: 10),
+                        child: Center(
+                          widthFactor: 1,
+                          heightFactor: 1,
+                          child: Text(
+                            '+255',
+                            style: TextStyle(
+                              color: AppColors.navy,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ),
+                      errorMaxLines: 3,
+                    ),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<UserRole>(
                 initialValue: _role,
+                validator: (value) => value == null
+                    ? context.tr('Select an account type.')
+                    : null,
                 isExpanded: true,
                 decoration: authFieldDecoration(context.tr('Account Type')),
                 items: UserRole.values
@@ -210,15 +264,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 10),
               TextFormField(
+                key: const ValueKey('register-password'),
                 controller: _password,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 enabled: !_submitting,
                 obscureText: _obscurePassword,
                 autocorrect: false,
                 enableSuggestions: false,
-                textInputAction: TextInputAction.done,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.newPassword],
                 validator: (value) =>
                     context.trNullable(RegisterRequest.validatePassword(value)),
-                onFieldSubmitted: (_) => _submit(),
+                onChanged: (_) {
+                  if (_confirmPassword.text.isNotEmpty) {
+                    _confirmationKey.currentState?.validate();
+                  }
+                },
                 decoration: authFieldDecoration(
                   context.tr('Password'),
                   hint: context.tr('At least 12 characters'),
@@ -226,10 +287,52 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     tooltip: context.tr(
                       _obscurePassword ? 'Show password' : 'Hide password',
                     ),
-                    onPressed: () =>
-                        setState(() => _obscurePassword = !_obscurePassword),
+                    onPressed: _submitting
+                        ? null
+                        : () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
                     icon: Icon(
                       _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      color: AppColors.muted,
+                      size: 21,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                key: _confirmationKey,
+                controller: _confirmPassword,
+                enabled: !_submitting,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                obscureText: _obscureConfirmation,
+                autocorrect: false,
+                enableSuggestions: false,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.newPassword],
+                validator: (value) => context.trNullable(
+                  RegisterRequest.validatePasswordConfirmation(
+                    value,
+                    _password.text,
+                  ),
+                ),
+                onFieldSubmitted: (_) => _submit(),
+                decoration: authFieldDecoration(
+                  context.tr('Confirm password'),
+                  suffix: IconButton(
+                    tooltip: context.tr(
+                      _obscureConfirmation ? 'Show password' : 'Hide password',
+                    ),
+                    onPressed: _submitting
+                        ? null
+                        : () => setState(
+                            () => _obscureConfirmation = !_obscureConfirmation,
+                          ),
+                    icon: Icon(
+                      _obscureConfirmation
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined,
                       color: AppColors.muted,
