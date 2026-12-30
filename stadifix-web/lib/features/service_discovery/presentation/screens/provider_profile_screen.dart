@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 
 import '../../../booking/presentation/screens/booking_screen.dart';
 import '../../../messaging/presentation/screens/chat_screen.dart';
+import '../../../reviews/presentation/review_scope.dart';
+import '../../../reviews/presentation/screens/professional_reviews_screen.dart';
 
 import '../../domain/models/professional.dart';
 import '../../../../shared/theme/app_theme.dart';
@@ -120,6 +122,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = widget.professional;
+    final reviewStore = ReviewScope.maybeOf(context);
     final saved = _favorites.contains(provider.favoriteKey);
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -263,7 +266,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                       ),
                     ),
                     LocalizedText(
-                      '(${provider.reviews} reviews)',
+                      '(${provider.reviews} ${context.tr('sample reviews')})',
                       style: const TextStyle(color: _muted, fontSize: 13),
                     ),
                     const LocalizedText('•', style: TextStyle(color: _muted)),
@@ -273,6 +276,13 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                     ),
                   ],
                 ),
+                if (reviewStore != null) ...[
+                  const SizedBox(height: 16),
+                  ProfessionalReviewLink(
+                    professional: provider,
+                    store: reviewStore,
+                  ),
+                ],
                 const SizedBox(height: 22),
                 Container(
                   padding: const EdgeInsets.symmetric(

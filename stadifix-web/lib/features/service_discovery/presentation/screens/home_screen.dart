@@ -13,6 +13,8 @@ import '../../../messaging/presentation/screens/conversations_screen.dart';
 import '../../../notifications/presentation/screens/notifications_screen.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
 import '../../../profile/data/account_store.dart';
+import '../../../reviews/data/review_store.dart';
+import '../../../reviews/presentation/review_scope.dart';
 
 import '../../../authentication/presentation/screens/login_screen.dart';
 import '../../data/demo_professionals.dart';
@@ -75,6 +77,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final NotificationInbox _notificationInbox;
   late final MessagingStore _messaging;
   late final AccountStore _account;
+  late final ReviewStore _reviews;
   ServiceLocation _location = const ServiceLocation();
   LocationStatus _locationStatus = LocationStatus.detecting;
   bool _detecting = false;
@@ -88,6 +91,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _notificationInbox = NotificationInbox(history: BookingHistory.instance);
     _messaging = MessagingStore(inbox: _notificationInbox);
     _account = AccountStore(initialEmail: widget.initialEmail);
+    _reviews = ReviewStore(history: BookingHistory.instance);
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _detectLocation(requestPermission: true);
@@ -119,6 +123,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _locationRefresh?.cancel();
     _messaging.dispose();
     _account.dispose();
+    _reviews.dispose();
     _notificationInbox.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -622,27 +627,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   );
 
   @override
-  Widget build(BuildContext context) => MessagingScope(
-    store: _messaging,
-    child: Scaffold(
-      backgroundColor: AppColors.canvas,
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: IndexedStack(
-              index: _tab,
-              children: [
-                for (var index = 0; index < 5; index++) _tabNavigator(index),
-              ],
+  Widget build(BuildContext context) => ReviewScope(
+    store: _reviews,
+    child: MessagingScope(
+      store: _messaging,
+      child: Scaffold(
+        backgroundColor: AppColors.canvas,
+        body: SafeArea(
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: IndexedStack(
+                index: _tab,
+                children: [
+                  for (var index = 0; index < 5; index++) _tabNavigator(index),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-      bottomNavigationBar: DashboardNavigation(
-        selectedIndex: _tab,
-        onSelected: _selectTab,
+        bottomNavigationBar: DashboardNavigation(
+          selectedIndex: _tab,
+          onSelected: _selectTab,
+        ),
       ),
     ),
   );

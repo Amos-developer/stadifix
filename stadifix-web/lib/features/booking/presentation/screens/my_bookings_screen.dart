@@ -4,6 +4,9 @@ import '../../../../shared/localization/app_language.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/widgets/app_page_header.dart';
 import '../../data/booking_history.dart';
+import '../../../reviews/data/review_store.dart';
+import '../../../reviews/presentation/review_scope.dart';
+import '../../../reviews/presentation/screens/review_entry_screen.dart';
 import '../widgets/booking_widgets.dart';
 import 'booking_details_screen.dart';
 
@@ -57,6 +60,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           listenable: _history,
           builder: (context, _) {
             final all = _history.entries;
+            final reviewStore = ReviewScope.maybeOf(context, history: _history);
             final entries = all.where(_filter.matches).toList()
               ..sort(
                 (a, b) => _filter == _BookingFilter.upcoming
@@ -103,6 +107,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                             child: _BookingCard(
                               entry: entry,
                               onOpen: () => _open(entry),
+                              reviewStore: reviewStore,
                             ),
                           ),
                       const SizedBox(height: 8),
@@ -220,9 +225,14 @@ class _EmptyBookings extends StatelessWidget {
 }
 
 class _BookingCard extends StatelessWidget {
-  const _BookingCard({required this.entry, required this.onOpen});
+  const _BookingCard({
+    required this.entry,
+    required this.onOpen,
+    this.reviewStore,
+  });
   final BookingEntry entry;
   final VoidCallback onOpen;
+  final ReviewStore? reviewStore;
 
   @override
   Widget build(BuildContext context) {
@@ -298,6 +308,11 @@ class _BookingCard extends StatelessWidget {
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
           ),
+          if (entry.status == BookingStatus.completed &&
+              reviewStore != null) ...[
+            const SizedBox(height: 8),
+            BookingReviewAction(store: reviewStore!, bookingId: entry.id),
+          ],
         ],
       ),
     );

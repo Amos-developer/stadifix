@@ -86,6 +86,36 @@ void main() {
     },
   );
 
+  testWidgets('Profile opens My reviews within the fixed dashboard footer', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: HomeScreen(locationService: FakeLocationService()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(tab('profile'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('My reviews'),
+      160,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey('profile-scroll')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(find.text('My reviews'));
+    await tester.pumpAndSettle();
+    expect(find.text('My reviews'), findsOneWidget);
+    expect(find.byKey(const ValueKey('reviews-to-review')), findsOneWidget);
+    expect(find.byKey(const ValueKey('reviews-submitted')), findsOneWidget);
+    expect(find.byType(DashboardNavigation), findsOneWidget);
+    expect(find.byType(AppPageHeader), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Home has a fixed location header, carousel and five tabs', (
     tester,
   ) async {
