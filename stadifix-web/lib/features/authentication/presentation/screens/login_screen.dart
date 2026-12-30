@@ -5,6 +5,8 @@ import '../../../../shared/localization/app_language.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../service_discovery/presentation/screens/home_screen.dart';
 import '../../data/repositories/remembered_login_store.dart';
+import '../../domain/models/register_request.dart';
+import '../../../provider/presentation/screens/provider_entry_screen.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/social_auth_buttons.dart';
 import 'register_screen.dart';
@@ -14,9 +16,11 @@ class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
     this.rememberedLogin = const RememberedLoginStore(),
+    this.initialRole = UserRole.customer,
   });
 
   final RememberedLoginStore rememberedLogin;
+  final UserRole initialRole;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -29,10 +33,12 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _rememberEmail = false;
   bool _rememberChanged = false;
   bool _submitting = false;
+  late UserRole _role;
 
   @override
   void initState() {
     super.initState();
+    _role = widget.initialRole;
     _restoreEmail();
   }
 
@@ -82,6 +88,16 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
     // Frontend preview: credentials are never validated or sent; passwords are never saved.
     final initialEmail = _email.text.trim();
+    if (_role == UserRole.provider) {
+      _password.clear();
+      setState(() => _submitting = false);
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ProviderEntryScreen(email: initialEmail),
+        ),
+      );
+      return;
+    }
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
         builder: (_) => HomeScreen(initialEmail: initialEmail),
@@ -105,12 +121,30 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) => AuthLayout(
     title: 'Sign in',
-    subtitle: 'Find trusted local professionals.',
+    subtitle: _role == UserRole.provider
+        ? 'Manage your professional services.'
+        : 'Find trusted local professionals.',
     child: AutofillGroup(
       onDisposeAction: AutofillContextAction.cancel,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          DropdownButtonFormField<UserRole>(
+            key: const ValueKey('login-role'),
+            initialValue: _role,
+            isExpanded: true,
+            decoration: authFieldDecoration(context.tr('Account Type')),
+            items: [
+              for (final role in UserRole.values)
+                DropdownMenuItem(value: role, child: LocalizedText(role.label)),
+            ],
+            onChanged: _submitting
+                ? null
+                : (role) {
+                    if (role != null) setState(() => _role = role);
+                  },
+          ),
+          const SizedBox(height: 12),
           TextFormField(
             controller: _email,
             enabled: !_submitting,

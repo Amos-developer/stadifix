@@ -4,6 +4,7 @@ import '../../../../shared/localization/app_language.dart';
 
 import '../../data/repositories/auth_repository.dart';
 import '../../domain/models/register_request.dart';
+import '../../../provider/presentation/screens/provider_entry_screen.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/social_auth_buttons.dart';
 import 'login_screen.dart';
@@ -142,9 +143,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 24),
               FilledButton(
-                onPressed: _signIn,
+                onPressed: _role == UserRole.provider
+                    ? () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ProviderEntryScreen(
+                            email: _email.text.trim(),
+                            name: _name.text.trim(),
+                          ),
+                        ),
+                      )
+                    : _signIn,
                 style: authPrimaryButtonStyle(),
-                child: const LocalizedText('Sign In'),
+                child: LocalizedText(
+                  _role == UserRole.provider
+                      ? 'Set up professional profile'
+                      : 'Sign In',
+                ),
               ),
             ] else ...[
               TextFormField(
