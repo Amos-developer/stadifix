@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'features/onboarding/presentation/screens/splash_screen.dart';
-import 'features/service_discovery/presentation/screens/home_screen.dart';
 import 'shared/localization/app_language.dart';
 import 'shared/theme/app_theme.dart';
 
@@ -43,7 +42,6 @@ class _MyAppState extends State<MyApp> {
         supportedLocales: const [Locale('en'), Locale('sw')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: const SplashScreen(),
-        routes: {'/home': (_) => const HomeScreen()},
       ),
     ),
   );

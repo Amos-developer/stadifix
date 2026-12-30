@@ -14,6 +14,7 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Locale;
@@ -47,6 +48,10 @@ public class LoginService {
         String email = request.email()
                 .trim()
                 .toLowerCase(Locale.ROOT);
+
+        if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw invalidCredentials();
+        }
 
         AppUser user = userRepository
                 .findByEmailIgnoreCase(email)

@@ -62,6 +62,14 @@ class BookingHistory extends ChangeNotifier {
     return null;
   }
 
+  /// Restore sample bookings for each newly authenticated workspace.
+  void resetPreview() {
+    _entries.clear();
+    _nextId = 0;
+    _seed();
+    notifyListeners();
+  }
+
   void _seed() {
     final now = DateTime.now();
     for (final item in [

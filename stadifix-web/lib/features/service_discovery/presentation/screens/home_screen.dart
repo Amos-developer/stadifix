@@ -37,10 +37,14 @@ class HomeScreen extends StatefulWidget {
     super.key,
     this.locationService = const DeviceLocationService(),
     this.initialEmail = '',
+    this.initialName = '',
+    this.initialPhone = '',
+    this.onSessionLogout,
   });
 
   final LocationService locationService;
-  final String initialEmail;
+  final String initialEmail, initialName, initialPhone;
+  final VoidCallback? onSessionLogout;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -93,7 +97,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     _notificationInbox = NotificationInbox(history: BookingHistory.instance);
     _messaging = MessagingStore(inbox: _notificationInbox);
-    _account = AccountStore(initialEmail: widget.initialEmail);
+    _account = AccountStore(
+      initialEmail: widget.initialEmail,
+      initialName: widget.initialName,
+      initialPhone: widget.initialPhone,
+    );
     _reviews = ReviewStore(history: BookingHistory.instance);
     _payments = PaymentStore(history: BookingHistory.instance);
     WidgetsBinding.instance.addObserver(this);
@@ -559,6 +567,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _logout() {
+    if (widget.onSessionLogout case final logout?) {
+      logout();
+      return;
+    }
     // End the local dashboard session without leaving it on the back stack.
     // The login screen still honors the user's remember-email preference.
     Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
@@ -569,6 +581,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Widget _profilePage() => ProfileScreen(
     account: _account,
+    connectedAccount: widget.onSessionLogout != null,
     location: _location,
     history: BookingHistory.instance,
     savedCount: _favorites.length,

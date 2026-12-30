@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+
+import 'support/fake_auth_repository.dart';
+
+import 'package:stadifix_web/features/authentication/presentation/screens/authenticated_workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stadifix_web/features/authentication/presentation/screens/login_screen.dart';
 import 'package:stadifix_web/features/authentication/data/repositories/remembered_login_store.dart';
@@ -24,25 +28,51 @@ void main() {
     expect(theme.scaffoldBackgroundColor, AppColors.canvas);
   });
 
-  testWidgets('Login opens homepage without credentials', (tester) async {
+  testWidgets('Login cannot open workspace without credentials', (
+    tester,
+  ) async {
+    final repository = FakeLoginRepository();
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.light,
-        home: LoginScreen(rememberedLogin: FakeRememberedLoginStore()),
+        home: LoginScreen(
+          repository: repository,
+          rememberedLogin: FakeRememberedLoginStore(),
+        ),
       ),
-    );
-
-    expect(find.text('Sign in'), findsOneWidget);
-    expect(
-      find.text('Preview mode: credentials are optional.'),
-      findsOneWidget,
     );
     await tester.ensureVisible(find.text('Sign In'));
     await tester.tap(find.text('Sign In'));
     await tester.pumpAndSettle();
-    expect(find.text('Categories'), findsOneWidget);
-    expect(find.text('Enter a valid email address.'), findsNothing);
-    expect(find.text('Enter your password.'), findsNothing);
+    expect(repository.attempts, 0);
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
+    expect(find.byType(AuthenticatedWorkspace), findsNothing);
+  });
+
+  testWidgets('Invalid backend credentials cannot open workspace', (
+    tester,
+  ) async {
+    final repository = FakeLoginRepository(fail: true);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LoginScreen(
+          repository: repository,
+          rememberedLogin: FakeRememberedLoginStore(),
+        ),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('login-email')),
+      'test@example.test',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('login-password')),
+      'invalid',
+    );
+    await tester.ensureVisible(find.text('Sign In'));
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+    expect(repository.attempts, 1);
+    expect(find.byType(AuthenticatedWorkspace), findsNothing);
   });
 
   testWidgets('Login links to registration', (tester) async {
@@ -113,7 +143,10 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light,
-          home: LoginScreen(rememberedLogin: store),
+          home: LoginScreen(
+            rememberedLogin: store,
+            repository: FakeLoginRepository(),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -149,6 +182,10 @@ void main() {
     );
     await tester.ensureVisible(find.byType(CheckboxListTile));
     await tester.tap(find.byType(CheckboxListTile));
+    await tester.enterText(
+      find.byKey(const ValueKey('login-password')),
+      'preview-password',
+    );
     await tester.pump();
     await tester.ensureVisible(find.text('Sign In'));
     await tester.tap(find.text('Sign In'));

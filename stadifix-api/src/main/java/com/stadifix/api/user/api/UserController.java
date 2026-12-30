@@ -3,7 +3,6 @@ package com.stadifix.api.user.api;
 import com.stadifix.api.user.domain.AppUser;
 import com.stadifix.api.user.dto.UserProfileResponse;
 import com.stadifix.api.user.repository.UserRepository;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -39,6 +38,7 @@ public class UserController {
                 user.getId(),
                 user.getFullName(),
                 user.getEmail(),
+                user.getPhoneNumber(),
                 user.getRole()
         );
     }

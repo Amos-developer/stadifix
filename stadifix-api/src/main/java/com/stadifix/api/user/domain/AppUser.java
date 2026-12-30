@@ -17,6 +17,10 @@ public class AppUser {
     @Column(name = "email", nullable = false, length = 254)
     private String email;
 
+    // Nullable for accounts created before the phone-number migration.
+    @Column(name = "phone_number", length = 13)
+    private String phoneNumber;
+
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
@@ -31,11 +35,13 @@ public class AppUser {
     public AppUser(
             String fullName,
             String email,
+            String phoneNumber,
             String passwordHash,
             UserRole role
     ) {
         this.fullName = fullName;
         this.email = email;
+        this.phoneNumber = phoneNumber;
         this.passwordHash = passwordHash;
         this.role = role;
     }
@@ -50,6 +56,10 @@ public class AppUser {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getPhoneNumber() {
+        return phoneNumber;
     }
 
     public UserRole getRole() {

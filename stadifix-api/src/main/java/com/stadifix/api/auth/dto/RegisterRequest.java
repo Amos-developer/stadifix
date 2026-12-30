@@ -15,6 +15,10 @@ public record RegisterRequest(
         String email,
 
         @NotBlank
+        @Size(max = 32)
+        String phoneNumber,
+
+        @NotBlank
         @Size(min = 12, max = 72)
         String password,
 

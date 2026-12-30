@@ -4,11 +4,9 @@ import '../../../../shared/localization/app_language.dart';
 
 import '../../data/repositories/auth_repository.dart';
 import '../../domain/models/register_request.dart';
-import '../../../provider/presentation/screens/provider_entry_screen.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/social_auth_buttons.dart';
 import 'login_screen.dart';
-import 'verification_screen.dart';
 import '../../../../shared/theme/app_theme.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -30,6 +28,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
+  final _phone = TextEditingController();
   final _password = TextEditingController();
   UserRole _role = UserRole.customer;
   bool _obscurePassword = true;
@@ -43,6 +42,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void dispose() {
     _name.dispose();
     _email.dispose();
+    _phone.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -52,7 +52,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       callback();
     } else {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+        MaterialPageRoute<void>(
+          builder: (_) => LoginScreen(
+            repository: widget.repository,
+            initialEmail: _email.text.trim(),
+          ),
+        ),
       );
     }
   }
@@ -68,15 +73,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _submitting = true);
     try {
-      final email = _email.text.trim();
-      final verified = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(builder: (_) => VerificationScreen(email: email)),
-      );
-      if (!mounted || verified != true) return;
       await widget.repository.register(
         RegisterRequest(
           fullName: _name.text,
           email: _email.text,
+          phoneNumber: _phone.text,
           password: _password.text,
           role: _role,
         ),
@@ -84,13 +85,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
       _password.clear();
       setState(() => _registered = true);
-    } on RegistrationException catch (error) {
+    } on AuthException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error =
-              'Unable to complete the registration preview. Please try again.',
+          () => _error = 'Unable to create your account. Please try again.',
         );
       }
     } finally {
@@ -137,28 +137,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 16),
               const LocalizedText(
-                'Registration preview complete. No account was created.',
+                'Account created. Sign in to continue. Email and phone are not verified yet.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.muted, fontSize: 15),
               ),
               const SizedBox(height: 24),
               FilledButton(
-                onPressed: _role == UserRole.provider
-                    ? () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ProviderEntryScreen(
-                            email: _email.text.trim(),
-                            name: _name.text.trim(),
-                          ),
-                        ),
-                      )
-                    : _signIn,
+                onPressed: _signIn,
                 style: authPrimaryButtonStyle(),
-                child: LocalizedText(
-                  _role == UserRole.provider
-                      ? 'Set up professional profile'
-                      : 'Sign In',
-                ),
+                child: const LocalizedText('Sign In'),
               ),
             ] else ...[
               TextFormField(
@@ -182,6 +169,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 validator: (value) =>
                     context.trNullable(RegisterRequest.validateEmail(value)),
                 decoration: authFieldDecoration(context.tr('Email')),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                key: const ValueKey('register-phone'),
+                controller: _phone,
+                enabled: !_submitting,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.telephoneNumber],
+                validator: (value) => context.trNullable(
+                  RegisterRequest.validatePhoneNumber(value),
+                ),
+                decoration: authFieldDecoration(
+                  context.tr('Phone number'),
+                  hint: '07XX XXX XXX / +255',
+                ),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<UserRole>(
@@ -292,14 +295,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         dimension: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          semanticsLabel: 'Completing registration preview',
+                          semanticsLabel: 'Creating account',
                         ),
                       )
                     : const LocalizedText('Sign Up'),
               ),
               const SizedBox(height: 8),
               const LocalizedText(
-                'Preview mode: no account will be created.',
+                'Development registration. Email and phone verification are not connected yet.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: AppColors.muted),
               ),

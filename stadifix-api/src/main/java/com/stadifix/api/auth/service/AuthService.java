@@ -43,6 +43,11 @@ public class AuthService {
             );
         }
 
+        String phoneNumber = normalizePhoneNumber(request.phoneNumber());
+        if (userRepository.existsByPhoneNumber(phoneNumber)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Phone number is already registered");
+        }
+
         if (request.password()
                 .getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new ResponseStatusException(
@@ -57,6 +62,7 @@ public class AuthService {
         AppUser user = new AppUser(
                 request.fullName().trim(),
                 email,
+                phoneNumber,
                 hashedPassword,
                 request.role()
         );
@@ -67,7 +73,17 @@ public class AuthService {
                 savedUser.getId(),
                 savedUser.getFullName(),
                 savedUser.getEmail(),
+                savedUser.getPhoneNumber(),
                 savedUser.getRole()
         );
+    }
+
+    // Accept local and international Tanzanian mobile numbers; persist E.164 format.
+    static String normalizePhoneNumber(String phoneNumber) {
+        String compact = phoneNumber == null ? "" : phoneNumber.trim().replaceAll("[\\s()\\-]", "");
+        if (!compact.matches("(?:\\+?255|0)?[67][0-9]{8}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a valid Tanzanian mobile number");
+        }
+        return "+255" + compact.substring(compact.length() - 9);
     }
 }
