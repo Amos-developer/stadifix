@@ -8,9 +8,17 @@ import '../../../../shared/theme/app_theme.dart';
 
 /// Social sign-in affordances. OAuth is deliberately not connected in preview.
 class SocialAuthButtons extends StatelessWidget {
-  const SocialAuthButtons({super.key, this.enabled = true});
+  const SocialAuthButtons({
+    super.key,
+    this.enabled = true,
+    this.keepAppearanceWhileDisabled = false,
+  });
 
   final bool enabled;
+
+  /// Password submission blocks social sign-in without implying either provider
+  /// is loading. During a real lockout, retain the normal disabled treatment.
+  final bool keepAppearanceWhileDisabled;
 
   void _showPreview(BuildContext context, String provider) {
     ScaffoldMessenger.of(context)
@@ -31,6 +39,7 @@ class SocialAuthButtons extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadii.control),
     );
     final google = OutlinedButton.icon(
+      key: const ValueKey('social-google'),
       onPressed: enabled ? () => _showPreview(context, 'Google') : null,
       icon: const SizedBox.square(
         dimension: 20,
@@ -40,6 +49,12 @@ class SocialAuthButtons extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.navy,
         backgroundColor: Colors.white,
+        disabledBackgroundColor: keepAppearanceWhileDisabled
+            ? Colors.white
+            : null,
+        disabledForegroundColor: keepAppearanceWhileDisabled
+            ? AppColors.navy
+            : null,
         side: const BorderSide(color: AppColors.outline),
         minimumSize: const Size(0, 50),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -48,11 +63,19 @@ class SocialAuthButtons extends StatelessWidget {
       ),
     );
     final apple = FilledButton.icon(
+      key: const ValueKey('social-apple'),
       onPressed: enabled ? () => _showPreview(context, 'Apple') : null,
       icon: const Icon(Icons.apple, size: 24),
       label: const LocalizedText('Apple'),
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.navy,
+        disabledBackgroundColor: keepAppearanceWhileDisabled
+            ? AppColors.navy
+            : null,
+        disabledForegroundColor: keepAppearanceWhileDisabled
+            ? Colors.white
+            : null,
+        disabledIconColor: keepAppearanceWhileDisabled ? Colors.white : null,
         foregroundColor: Colors.white,
         minimumSize: const Size(0, 50),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:stadifix_web/features/authentication/data/repositories/auth_repository.dart';
 import 'package:stadifix_web/features/authentication/domain/models/auth_session.dart';
@@ -221,6 +223,81 @@ void main() {
     expect(find.text('Sign in'), findsOneWidget);
   });
 
+  testWidgets(
+    'Password login disables social actions without changing their appearance',
+    (tester) async {
+      final repository = PendingLoginRepository();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: LoginScreen(
+            repository: repository,
+            rememberedLogin: FakeRememberedLoginStore(),
+          ),
+        ),
+      );
+      final apple = find.byKey(const ValueKey('social-apple'));
+      final google = find.byKey(const ValueKey('social-google'));
+      await tester.enterText(
+        find.byKey(const ValueKey('login-email')),
+        'test@example.test',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('login-password')),
+        'test-password',
+      );
+      final submit = find.byKey(const ValueKey('login-submit'));
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await tester.pump();
+
+      expect(repository.attempts, 1);
+      final appleButton = tester.widget<FilledButton>(apple);
+      final googleButton = tester.widget<OutlinedButton>(google);
+      expect(appleButton.onPressed, isNull);
+      expect(googleButton.onPressed, isNull);
+      expect(
+        appleButton.style!.backgroundColor!.resolve({WidgetState.disabled}),
+        AppColors.navy,
+      );
+      expect(
+        appleButton.style!.foregroundColor!.resolve({WidgetState.disabled}),
+        Colors.white,
+      );
+      expect(
+        appleButton.style!.iconColor!.resolve({WidgetState.disabled}),
+        Colors.white,
+      );
+      expect(
+        googleButton.style!.backgroundColor!.resolve({WidgetState.disabled}),
+        Colors.white,
+      );
+      expect(
+        googleButton.style!.foregroundColor!.resolve({WidgetState.disabled}),
+        AppColors.navy,
+      );
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(
+        find.text('Apple authentication is not connected yet.'),
+        findsNothing,
+      );
+      expect(
+        find.text('Google authentication is not connected yet.'),
+        findsNothing,
+      );
+
+      repository.pending.completeError(
+        const AuthException(
+          'Invalid email or password, or your session has expired.',
+          statusCode: 401,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(apple).onPressed, isNotNull);
+      expect(tester.widget<OutlinedButton>(google).onPressed, isNotNull);
+    },
+  );
+
   testWidgets('server cooldown disables login, counts down, and unlocks', (
     tester,
   ) async {
@@ -280,5 +357,16 @@ class RateLimitedLoginRepository extends AuthRepository {
       statusCode: 429,
       retryAfterSeconds: 300,
     );
+  }
+}
+
+class PendingLoginRepository extends AuthRepository {
+  final pending = Completer<AuthSession>();
+  int attempts = 0;
+
+  @override
+  Future<AuthSession> login({required String email, required String password}) {
+    attempts++;
+    return pending.future;
   }
 }

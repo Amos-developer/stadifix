@@ -396,7 +396,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   : LocalizedText(_locked ? 'Please wait' : 'Sign In'),
             ),
             const SizedBox(height: 16),
-            SocialAuthButtons(enabled: !_disabled),
+            SocialAuthButtons(
+              enabled: !_disabled,
+              keepAppearanceWhileDisabled: _submitting && !_locked,
+            ),
             const SizedBox(height: 4),
             AuthPageLink(
               prompt: "Don't have an account?",

@@ -410,7 +410,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 style: TextStyle(fontSize: 12, color: AppColors.muted),
               ),
               const SizedBox(height: 16),
-              SocialAuthButtons(enabled: !_submitting),
+              SocialAuthButtons(
+                enabled: !_submitting,
+                keepAppearanceWhileDisabled: _submitting,
+              ),
               const SizedBox(height: 4),
               AuthPageLink(
                 prompt: 'Already have an account?',
