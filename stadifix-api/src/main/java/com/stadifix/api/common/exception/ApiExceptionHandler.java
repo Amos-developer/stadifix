@@ -1,6 +1,7 @@
 
 package com.stadifix.api.common.exception;
 
+import com.stadifix.api.auth.service.InvalidLoginCredentialsException;
 import com.stadifix.api.auth.service.LoginRateLimitException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
@@ -13,6 +14,15 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    @ExceptionHandler(InvalidLoginCredentialsException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidLoginCredentials(InvalidLoginCredentialsException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of(
+                        "message", ex.getMessage(),
+                        "attemptsRemaining", ex.getAttemptsRemaining()
+                ));
+    }
 
     @ExceptionHandler(LoginRateLimitException.class)
     public ResponseEntity<Map<String, Object>> handleLoginRateLimit(LoginRateLimitException ex) {

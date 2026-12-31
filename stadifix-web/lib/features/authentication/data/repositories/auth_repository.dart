@@ -8,10 +8,16 @@ import '../../domain/models/auth_session.dart';
 import '../../domain/models/register_request.dart';
 
 class AuthException implements Exception {
-  const AuthException(this.message, {this.statusCode, this.retryAfterSeconds});
+  const AuthException(
+    this.message, {
+    this.statusCode,
+    this.retryAfterSeconds,
+    this.attemptsRemaining,
+  });
   final String message;
   final int? statusCode;
   final int? retryAfterSeconds;
+  final int? attemptsRemaining;
 }
 
 /// Only authentication uses the API for this phase; other features stay local.
@@ -102,6 +108,21 @@ class AuthRepository {
     return 300;
   }
 
+  int? _loginAttemptsRemaining(http.Response response) {
+    try {
+      final body = jsonDecode(response.body);
+      if (body is Map<String, dynamic>) {
+        final remaining = body['attemptsRemaining'];
+        if (remaining is int && remaining >= 1 && remaining <= 4) {
+          return remaining;
+        }
+      }
+    } on FormatException {
+      // Old servers or gateways may not return counter metadata.
+    }
+    return null;
+  }
+
   Never _fail(
     http.Response response, {
     bool registering = false,
@@ -113,7 +134,10 @@ class AuthRepository {
         registering
             ? 'Check your registration details and phone number.'
             : 'Check your email and password.',
-      401 => 'Invalid email or password, or your session has expired.',
+      401 =>
+        signingIn
+            ? 'Incorrect username or password.'
+            : 'Invalid email or password, or your session has expired.',
       403 => 'Your account is not authorized for this action.',
       409 => 'Email or phone number is already registered.',
       429 => 'Too many attempts. Please try again later.',
@@ -124,6 +148,9 @@ class AuthRepository {
       statusCode: status,
       retryAfterSeconds: signingIn && status == 429
           ? _loginRetryAfter(response)
+          : null,
+      attemptsRemaining: signingIn && status == 401
+          ? _loginAttemptsRemaining(response)
           : null,
     );
   }

@@ -298,6 +298,90 @@ void main() {
     },
   );
 
+  testWidgets('Shows remaining attempts from the server before lockout', (
+    tester,
+  ) async {
+    final repository = AttemptFeedbackRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LoginScreen(
+          repository: repository,
+          rememberedLogin: FakeRememberedLoginStore(),
+        ),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('login-email')),
+      'test@example.test',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('login-password')),
+      'wrong',
+    );
+    final submit = find.byKey(const ValueKey('login-submit'));
+    for (var remaining = 4; remaining >= 1; remaining--) {
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      final word = remaining == 1 ? 'attempt' : 'attempts';
+      expect(
+        find.text(
+          'Incorrect username or password. $remaining $word left before a 5-minute wait.',
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+    }
+    expect(repository.attempts, 4);
+  });
+
+  testWidgets('Dismissing the compact dialog keeps the cooldown active', (
+    tester,
+  ) async {
+    final repository = RateLimitedLoginRepository();
+    var now = DateTime(2026, 12, 31);
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LoginScreen(
+          repository: repository,
+          rememberedLogin: FakeRememberedLoginStore(),
+          now: () => now,
+        ),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('login-email')),
+      'test@example.test',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('login-password')),
+      'wrong',
+    );
+    final submit = find.byKey(const ValueKey('login-submit'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    Navigator.of(tester.element(find.byType(Dialog))).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.byKey(const ValueKey('login-lockout')), findsOneWidget);
+    expect(find.text('5:00'), findsOneWidget);
+    expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+
+    now = now.add(const Duration(minutes: 5));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('server cooldown disables login, counts down, and unlocks', (
     tester,
   ) async {
@@ -326,17 +410,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.attempts, 1);
-    expect(find.text('Sign-in temporarily locked'), findsOneWidget);
-    expect(find.text('05:00'), findsOneWidget);
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.text('Too many wrong attempts'), findsOneWidget);
+    expect(find.text('5:00'), findsOneWidget);
     expect(tester.widget<FilledButton>(submit).onPressed, isNull);
     expect(find.byType(AuthenticatedWorkspace), findsNothing);
 
     now = now.add(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('04:59'), findsOneWidget);
+    expect(find.text('4:59'), findsOneWidget);
 
     now = now.add(const Duration(seconds: 299));
     await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
     expect(find.byKey(const ValueKey('login-lockout')), findsNothing);
     expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -368,5 +455,19 @@ class PendingLoginRepository extends AuthRepository {
   Future<AuthSession> login({required String email, required String password}) {
     attempts++;
     return pending.future;
+  }
+}
+
+class AttemptFeedbackRepository extends AuthRepository {
+  int attempts = 0;
+
+  @override
+  Future<AuthSession> login({required String email, required String password}) async {
+    attempts++;
+    throw AuthException(
+      'Incorrect username or password.',
+      statusCode: 401,
+      attemptsRemaining: 5 - attempts,
+    );
   }
 }

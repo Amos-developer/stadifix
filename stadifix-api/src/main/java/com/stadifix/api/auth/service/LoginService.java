@@ -7,12 +7,10 @@ import com.stadifix.api.user.domain.AppUser;
 import com.stadifix.api.user.repository.UserRepository;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -55,7 +53,7 @@ public class LoginService {
                 .trim()
                 .toLowerCase(Locale.ROOT);
 
-        AppUser user = attemptLimiter.authenticate(email, () -> {
+        var authentication = attemptLimiter.authenticateWithAttempts(email, () -> {
             if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
                 return Optional.empty();
             }
@@ -63,7 +61,9 @@ public class LoginService {
             // Verify an equivalent hash for unknown accounts to avoid an obvious timing difference.
             String hash = candidate.map(AppUser::getPasswordHash).orElse(dummyPasswordHash);
             return passwordEncoder.matches(request.password(), hash) ? candidate : Optional.empty();
-        }).orElseThrow(this::invalidCredentials);
+        });
+        AppUser user = authentication.verified().orElseThrow(
+                () -> new InvalidLoginCredentialsException(authentication.attemptsRemaining()));
 
         Instant now = Instant.now();
 
@@ -91,13 +91,6 @@ public class LoginService {
                 token,
                 "Bearer",
                 expirationMinutes * 60
-        );
-    }
-
-    private ResponseStatusException invalidCredentials() {
-        return new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "Invalid email or password"
         );
     }
 }

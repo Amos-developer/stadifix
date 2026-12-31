@@ -8,6 +8,7 @@ import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/remembered_login_store.dart';
 import '../../domain/models/register_request.dart';
 import '../widgets/auth_layout.dart';
+import '../widgets/login_feedback.dart';
 import '../widgets/social_auth_buttons.dart';
 import 'authenticated_workspace.dart';
 import 'register_screen.dart';
@@ -36,12 +37,14 @@ class _LoginScreenState extends State<LoginScreen> {
       _rememberChanged = false,
       _submitting = false;
   String? _error;
+  int? _attemptsRemaining;
   DateTime? _lockedUntil;
   Timer? _cooldownTimer;
-  int _remainingSeconds = 0;
+  final _cooldownSeconds = ValueNotifier<int>(0);
+  DialogRoute<void>? _cooldownDialog;
 
   DateTime _now() => widget.now?.call() ?? DateTime.now();
-  bool get _locked => _remainingSeconds > 0;
+  bool get _locked => _cooldownSeconds.value > 0;
   bool get _disabled => _submitting || _locked;
 
   int _secondsUntilUnlock() {
@@ -55,19 +58,30 @@ class _LoginScreenState extends State<LoginScreen> {
     _cooldownTimer?.cancel();
     setState(() {
       _error = null;
+      _attemptsRemaining = null;
       _lockedUntil = _now().add(Duration(seconds: seconds));
-      _remainingSeconds = seconds;
+      _cooldownSeconds.value = seconds;
       _password.clear();
     });
+    _showCooldownDialog();
     _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       final remaining = _secondsUntilUnlock();
-      if (remaining != _remainingSeconds) {
-        setState(() => _remainingSeconds = remaining);
+      if (remaining != _cooldownSeconds.value) {
+        setState(() => _cooldownSeconds.value = remaining);
       }
       if (remaining == 0) {
         _cooldownTimer?.cancel();
         _lockedUntil = null;
+        final dialog = _cooldownDialog;
+        final navigator = dialog?.navigator;
+        if (dialog != null && navigator != null && dialog.isActive) {
+          if (dialog.isCurrent) {
+            navigator.pop();
+          } else {
+            navigator.removeRoute(dialog);
+          }
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: LocalizedText('You can try signing in again.'),
@@ -77,87 +91,71 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
-  String get _countdown {
-    final minutes = (_remainingSeconds ~/ 60).toString().padLeft(2, '0');
-    final seconds = (_remainingSeconds % 60).toString().padLeft(2, '0');
-    return '$minutes:$seconds';
-  }
-
-  Widget _lockoutNotice(BuildContext context) => Container(
-    key: const ValueKey('login-lockout'),
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: AppColors.primary.withValues(alpha: .07),
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: AppColors.primary.withValues(alpha: .25)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Icon(
-              Icons.lock_clock_outlined,
-              color: AppColors.primary,
-              size: 22,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Semantics(
-                liveRegion: true,
-                child: const LocalizedText(
-                  'Sign-in temporarily locked',
-                  style: TextStyle(
-                    color: AppColors.navy,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        const LocalizedText(
-          'Too many failed attempts. For your security, please wait before trying again.',
-          style: TextStyle(color: AppColors.muted, fontSize: 13),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            const Expanded(
-              child: LocalizedText(
-                'Try again in',
-                style: TextStyle(
-                  color: AppColors.navy,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            Text(
-              _countdown,
-              key: const ValueKey('login-countdown'),
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: LinearProgressIndicator(
-            value: (_remainingSeconds / 300).clamp(0.0, 1.0).toDouble(),
-            color: AppColors.primary,
-            backgroundColor: AppColors.primary.withValues(alpha: .12),
-            minHeight: 4,
+  void _showCooldownDialog() {
+    if (_cooldownDialog != null) return;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final route = DialogRoute<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: ValueListenableBuilder<int>(
+            valueListenable: _cooldownSeconds,
+            builder: (_, remaining, child) =>
+                LoginCooldownNotice(remainingSeconds: remaining),
           ),
         ),
-      ],
-    ),
-  );
+      ),
+    );
+    _cooldownDialog = route;
+    // Dismissing the dialog never clears the server-enforced lock. The same
+    // countdown remains inline, so the user can still see the remaining time.
+    unawaited(navigator.push(route).then<void>((_) {
+      if (_cooldownDialog == route) {
+        _cooldownDialog = null;
+        if (mounted) setState(() {});
+      }
+    }));
+  }
+
+  String? _errorMessage(BuildContext context) {
+    final attempts = _attemptsRemaining;
+    if (attempts != null) {
+      final prefix = context.tr('Incorrect username or password.');
+      final suffix = context.tr(
+        attempts == 1
+            ? 'attempt left before a 5-minute wait.'
+            : 'attempts left before a 5-minute wait.',
+      );
+      return '$prefix $attempts $suffix';
+    }
+    return _error == null ? null : context.tr(_error!);
+  }
+
+  Widget _buildErrorNotice(BuildContext context) {
+    final message = _errorMessage(context);
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, animation) => SizeTransition(
+        sizeFactor: animation,
+        axisAlignment: -1,
+        child: FadeTransition(opacity: animation, child: child),
+      ),
+      child: message == null
+          ? const SizedBox.shrink(key: ValueKey('no-login-error'))
+          : Padding(
+              key: ValueKey(message),
+              padding: const EdgeInsets.only(bottom: 10),
+              child: LoginErrorNotice(message: message),
+            ),
+    );
+  }
 
   @override
   void initState() {
@@ -189,6 +187,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void dispose() {
     _cooldownTimer?.cancel();
+    _cooldownSeconds.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
@@ -200,6 +199,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _submitting = true;
       _error = null;
+      _attemptsRemaining = null;
     });
     try {
       final session = await widget.repository.login(
@@ -252,7 +252,12 @@ class _LoginScreenState extends State<LoginScreen> {
         if (error.statusCode == 429 && seconds != null && seconds > 0) {
           _startCooldown(seconds);
         } else {
-          setState(() => _error = error.message);
+          setState(() {
+            _error = error.message;
+            _attemptsRemaining = error.statusCode == 401
+                ? error.attemptsRemaining
+                : null;
+          });
         }
       }
     } catch (_) {
@@ -288,6 +293,14 @@ class _LoginScreenState extends State<LoginScreen> {
               key: const ValueKey('login-email'),
               controller: _email,
               enabled: !_disabled,
+              onChanged: (_) {
+                if (_error != null || _attemptsRemaining != null) {
+                  setState(() {
+                    _error = null;
+                    _attemptsRemaining = null;
+                  });
+                }
+              },
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               autofillHints: const [
@@ -368,18 +381,9 @@ class _LoginScreenState extends State<LoginScreen> {
               activeColor: AppColors.primary,
               dense: true,
             ),
-            if (_locked) _lockoutNotice(context),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Semantics(
-                  liveRegion: true,
-                  child: LocalizedText(
-                    _error!,
-                    style: const TextStyle(color: Color(0xFFBA1A1A)),
-                  ),
-                ),
-              ),
+            if (_locked && _cooldownDialog == null)
+              LoginCooldownNotice(remainingSeconds: _cooldownSeconds.value),
+            _buildErrorNotice(context),
             const SizedBox(height: 14),
             FilledButton(
               key: const ValueKey('login-submit'),
